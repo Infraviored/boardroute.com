@@ -3,9 +3,9 @@
 Information according to § 5 DDG (Impressum).
 
 **Florian Schneider**
-c/o Online-Impressum.de #37276
-Europaring 90
-53757 Sankt Augustin
+c/o COCENTER
+Koppoldstr. 1
+86551 Aichach
 Germany
 
 **E-mail:** [support@boardroute.com](mailto:support@boardroute.com)

@@ -292,6 +292,18 @@ export const EXPORT_TEXT = { inMin: 9, sub: 7.5, tag: 9, pin: 7.5, pinLong: 6.5,
 function insideLabel(c, title, sub, T) {
   const b = bodyRect(c), pr = SP * .22 + 3;
   const pins = c.pins.map(p => [cellPx(p.col), cellPx(p.row)]);
+  const band = ringBand(c);
+  if (band) {
+    // A resistor with colour rings: text on the rings hides both (the export's big "330 Ω"
+    // across the bands). The value goes small just above a lying body; a standing one gets a tag.
+    if (!band.flat || !title) return null;
+    const fs = T.inMin, w = textWidth(title, fs) + 2.5, h = fs + 2.5, cx = band.cx, y0 = band.top - h - .5;
+    const clearOfPins = pins.every(([px, py]) => {
+      const dx = Math.max(cx - w / 2 - px, 0, px - cx - w / 2), dy = Math.max(y0 - py, 0, py - y0 - h);
+      return dx * dx + dy * dy > pr * pr;
+    });
+    return clearOfPins && w <= band.len + 8 ? { mode: 'in', cx, y0, fs, sfs: T.sub, main: title, sub: null, w, h } : null;
+  }
   const clear = (x0, y0, x1, y1) => x0 >= b.x + 3 && x1 <= b.x + b.w - 3 && y0 >= b.y + 2 && y1 <= b.y + b.h - 2
     && pins.every(([px, py]) => { const dx = Math.max(x0 - px, 0, px - x1), dy = Math.max(y0 - py, 0, py - y1); return dx * dx + dy * dy > pr * pr; });
   const cx = b.x + b.w / 2;
@@ -442,15 +454,25 @@ export function edgeArrowPath(x, y, w, h, e, size = SP) {
   return `M${sx} ${sy}L${tx} ${ty}M${bx + px} ${by + py}L${tx} ${ty}L${bx - px} ${by - py}`;
 }
 
-// Resistor body between the two pins with its colour rings (the last one, the tolerance, at the
-// second pin's end, set off by a gap). Only for pins in one row or column at least 2 holes apart.
-function resistorBodySVG(c, rings) {
+// Where a resistor's colour-ring body is drawn (null: no rings): pins in one row or column at
+// least 2 holes apart. flat = lying in a row; top = the body's upper edge in px.
+function ringBand(c) {
+  if (!partRings(c)) return null;
   const [a, b] = c.pins;
-  if (a.col !== b.col && a.row !== b.row) return '';
+  if (a.col !== b.col && a.row !== b.row) return null;
   const dist = Math.abs(b.col - a.col) + Math.abs(b.row - a.row);
-  if (dist < 2) return '';
+  if (dist < 2) return null;
   const L = dist * SP - 2 * (SP * .22 + 2.5), T = SP * .42;
   const cx = (a.col + b.col + 1) * SP / 2, cy = (a.row + b.row + 1) * SP / 2;
+  return { a, b, L, T, cx, cy, len: L, flat: a.row === b.row, top: cy - T / 2 };
+}
+
+// Resistor body between the two pins with its colour rings (the last one, the tolerance, at the
+// second pin's end, set off by a gap).
+function resistorBodySVG(c, rings) {
+  const band = ringBand(c);
+  if (!band) return '';
+  const { a, b, L, T, cx, cy } = band;
   const ang = Math.atan2(b.row - a.row, b.col - a.col) * 180 / Math.PI;
   const five = rings.length === 5;
   const u0 = -L / 2 + T * .6, u1 = L / 2 - T * .6;

@@ -818,7 +818,8 @@ const [board, setBoard] = useState(() => {
   }, [examplesOpen, engine, handleLoadTemplate]);
 
   // First visit: offer the examples. /?example=<id> (links from the explainer pages) loads one directly.
-  const [firstVisit] = useState(() => !localStorage.getItem('pcb_board_state'));
+  // An empty saved board with no circuit text counts too: nothing of the user's would be replaced.
+  const [firstVisit] = useState(() => !board.components.length && !jsonInput.trim());
   const [examplesError, setExamplesError] = useState(false);
   useEffect(() => {
     fetch('/examples.json').then(r => r.json()).then(setExamples)

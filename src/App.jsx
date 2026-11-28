@@ -27,6 +27,10 @@ import { useBoardView } from './hooks/useBoardView.js';
 import { normalizeBoardView, photoTurn } from './engine/render-utils.js';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { MOBILE_MQ, isMobile } from './mobile.js';
+import { exampleLayout } from './example-layout.js';
+
+// the finished example a first visit opens with (an id in public/examples.json)
+const FIRST_VISIT_EXAMPLE = 'esp32-io-panel';
 
 // localStorage write that never throws; null/undefined removes the key
 function persist(key, value) {
@@ -962,9 +966,19 @@ const [board, setBoard] = useState(() => {
       loadExample(ex);
       window.history.replaceState(null, '', window.location.pathname);
     } else if (firstVisit) {
-      if (examples.length) setExamplesOpen('first'); else handleLoadTemplate();
+      // First impression (also embedded in other sites, and what a crawler renders): a finished
+      // board, wired and compact, not an empty one behind a dialog. Examples stays one click away.
+      const showcase = examples.find(e => e.id === FIRST_VISIT_EXAMPLE);
+      const layout = exampleLayout(showcase);
+      if (layout) {
+        setPictures({});
+        setJsonInput(JSON.stringify(showcase.circuit, null, 2));
+        engine.setState(layout);
+        boardLoaded(3, { title: showcase.title });
+      } else if (examples.length) setExamplesOpen('first');
+      else handleLoadTemplate();
     }
-  }, [examples, examplesError, firstVisit, loadExample, handleLoadTemplate, shareState, engine]);
+  }, [examples, examplesError, firstVisit, loadExample, handleLoadTemplate, shareState, engine, boardLoaded, setPictures]);
 
   const netsMap = useMemo(() => {
     void board.tick; // mergeNets / pin edits change pins in place

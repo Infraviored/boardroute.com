@@ -115,9 +115,9 @@ export function ResultCard({ result, onClose, onCompact, onExport, onShare }) {
         .rc-val { font-family: 'Outfit', sans-serif; font-weight: 600; font-size: 1.5rem; line-height: 1; color: var(--txt0); font-variant-numeric: tabular-nums; white-space: nowrap; }
         .rc-lbl { font-size: var(--fs-12); font-weight: 600; color: var(--txt1); white-space: nowrap; }
         .rc-delta { padding: 5px 9px; border-radius: var(--radius-md); background: rgba(255,255,255,0.04); border: 1px solid var(--border); }
-        .rc-delta.good { background: rgba(116, 179, 134, 0.10); border-color: rgba(116, 179, 134, 0.30); }
+        .rc-delta.good { background: color-mix(in srgb, var(--rc-step, var(--step-compact)), transparent 88%); border-color: color-mix(in srgb, var(--rc-step, var(--step-compact)), transparent 65%); }
         .rc-delta-main { font-family: 'Outfit', sans-serif; font-weight: 600; font-size: var(--fs-15); color: var(--txt1); white-space: nowrap; }
-        .rc-delta.good .rc-delta-main { color: var(--grn-bright); }
+        .rc-delta.good .rc-delta-main { color: var(--rc-step, var(--step-compact)); }
         .rc-delta-sub { font-family: Consolas, monospace; font-size: var(--fs-11); color: var(--txt1); opacity: 0.8; white-space: nowrap; }
         .rc-link { width: 100%; margin: -4px 0 10px; padding: 6px 8px; border-radius: var(--radius-md); border: 1px solid var(--border2); background: var(--bg2); color: var(--txt0); font: 12px Consolas, monospace; }
         .rc-actions { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -151,7 +151,7 @@ export function ResultCard({ result, onClose, onCompact, onExport, onShare }) {
         .result-card.narrow .rc-delta { padding: 4px 8px; }
         .result-card.narrow .rc-delta-sub { display: none; }
         .result-card.narrow .rc-actions { flex-wrap: nowrap; gap: 6px; }
-        .result-card.narrow .rc-btn { flex: 1 1 0; min-width: 0; padding: 0 8px; font-size: var(--fs-13); gap: 5px; }
+        .result-card.narrow .rc-btn { flex: 1 1 auto; padding: 0 8px; font-size: var(--fs-13); gap: 5px; }
         @media ${MOBILE_MQ} {
           .result-card {
             bottom: calc(var(--bottom-nav-height, 54px) + 8px);

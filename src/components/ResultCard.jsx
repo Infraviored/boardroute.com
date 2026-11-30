@@ -9,14 +9,16 @@ export function ResultCard({ result, onClose, onCompact, onExport, onShare }) {
   const timer = useRef(null);
   useEffect(() => () => clearTimeout(timer.current), []);
   // Phones: the canvas controls move up above the card; they read its height from --rc-h.
+  // A narrow canvas (small window, embed) gets the short card: one row of buttons.
   const cardRef = useRef(null);
+  const [narrow, setNarrow] = useState(false);
   useLayoutEffect(() => {
     const el = cardRef.current, host = el?.parentElement;
     if (!el || !host) return;
-    const set = () => host.style.setProperty('--rc-h', `${el.offsetHeight}px`);
+    const set = () => { host.style.setProperty('--rc-h', `${el.offsetHeight}px`); setNarrow(host.clientWidth < 520); };
     set();
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(set) : null;
-    ro?.observe(el);
+    ro?.observe(el); ro?.observe(host);
     return () => { ro?.disconnect(); host.style.removeProperty('--rc-h'); };
   }, [result]);
 
@@ -51,7 +53,7 @@ export function ResultCard({ result, onClose, onCompact, onExport, onShare }) {
   const shareLabel = share.state === 'copied' ? 'Copied' : share.state === 'busy' ? 'Creating…' : 'Share link';
 
   return (
-    <div ref={cardRef} className={`result-card ${optimal ? 'perfect' : ''} ${isCompact ? 'is-compact' : ''}`} role="status" aria-live="polite">
+    <div ref={cardRef} className={`result-card ${optimal ? 'perfect' : ''} ${isCompact ? 'is-compact' : ''} ${narrow ? 'narrow' : ''}`} role="status" aria-live="polite">
       <div className="rc-head">
         {optimal ? <Trophy size={16} className="rc-ok" aria-hidden="true" /> : <CircleCheck size={16} className="rc-ok" aria-hidden="true" />}
         <span className="rc-title">{optimal ? 'Perfect' : isCompact ? 'Compacted' : 'Wired'}</span>
@@ -96,7 +98,7 @@ export function ResultCard({ result, onClose, onCompact, onExport, onShare }) {
           z-index: 90; width: min(460px, calc(100% - 24px));
           padding: 12px 14px 14px; border-radius: var(--radius-xl);
           background: var(--glass-bg); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-          border: 1px solid var(--glass-border); border-top: 2px solid var(--ui-primary);
+          border: 1px solid var(--glass-border); border-top: 2px solid var(--step-wire);
           box-shadow: var(--shadow-premium);
           animation: rc-in 0.35s cubic-bezier(0.16, 1, 0.3, 1);
           font-family: 'Inter', system-ui, sans-serif;
@@ -132,17 +134,24 @@ export function ResultCard({ result, onClose, onCompact, onExport, onShare }) {
         .rc-btn.primary { background: var(--ui-primary); border-color: var(--ui-primary); color: var(--ui-primary-text); }
         .rc-btn.primary:hover:not(:disabled) { background: var(--ui-primary-hover); }
         .rc-btn.primary:active:not(:disabled) { background: var(--ui-primary-active); }
-        /* Compact keeps the purple of its step in the top bar */
-        .rc-btn.compact { color: var(--acc-hover); border-color: rgba(208, 138, 62, 0.55); }
-        .rc-btn.compact:hover:not(:disabled) { background: var(--acc-subtle); border-color: var(--acc); }
-        .rc-btn.compact.primary { background: var(--acc); border-color: var(--acc); color: var(--acc-text); }
-        .rc-btn.compact.primary:hover:not(:disabled) { background: var(--ui-purple-hover); }
-        .rc-btn.compact.primary:active:not(:disabled) { background: var(--ui-purple-active); }
-        .result-card.is-compact { border-top-color: var(--acc); }
-        .result-card.perfect { border-top-color: var(--acc); }
-        .result-card.perfect .rc-ok, .result-card.perfect .rc-title { color: var(--acc-hover); }
+        /* The card takes the colour of the step that made it (top bar: Wire green, Compact purple);
+           the Compact button is always purple */
+        .result-card { --rc-step: var(--step-wire); border-top-color: var(--rc-step); }
+        .result-card.is-compact, .result-card.perfect { --rc-step: var(--step-compact); }
+        .result-card .rc-ok, .result-card.perfect .rc-title { color: var(--rc-step); }
+        .rc-btn.compact { color: var(--step-compact); border-color: rgba(163, 113, 247, 0.55); }
+        .rc-btn.compact:hover:not(:disabled) { background: rgba(163, 113, 247, 0.14); border-color: var(--step-compact); }
+        .result-card .rc-btn.primary { background: var(--ui-purple); border-color: var(--ui-purple); color: var(--ui-purple-text); }
+        .result-card .rc-btn.primary:hover:not(:disabled) { background: var(--ui-purple-hover); }
+        .result-card .rc-btn.primary:active:not(:disabled) { background: var(--ui-purple-active); }
         .rc-btn.copied { border-color: var(--grn-bright); color: var(--grn-bright); }
         .rc-btn.primary.copied { color: #fff; }
+        .result-card.narrow { padding: 9px 11px 11px; }
+        .result-card.narrow .rc-stats { margin: 8px 0 10px; }
+        .result-card.narrow .rc-delta { padding: 4px 8px; }
+        .result-card.narrow .rc-delta-sub { display: none; }
+        .result-card.narrow .rc-actions { flex-wrap: nowrap; gap: 6px; }
+        .result-card.narrow .rc-btn { flex: 1 1 0; min-width: 0; padding: 0 8px; font-size: var(--fs-13); gap: 5px; }
         @media ${MOBILE_MQ} {
           .result-card {
             bottom: calc(var(--bottom-nav-height, 54px) + 8px);

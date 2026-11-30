@@ -83,7 +83,7 @@ export function Topbar({
             className={`flow-btn ${workflowStep >= 1 && !(workflowStep === 1 && isProcessing) ? 'completed' : ''} ${workflowStep === 1 && isProcessing ? 'processing' : ''} ${workflowStep === 0 && !isProcessing ? 'next' : ''}`}
             onClick={() => onStepClick(1)}
             disabled={isProcessing}
-            style={{ '--flow-color': '#4da0ff' }}
+            style={{ '--flow-color': 'var(--step-load)' }}
           >
             <FileJson size={14} />
             <span>Load</span>
@@ -94,7 +94,7 @@ export function Topbar({
             onClick={() => onStepClick(2)}
             disabled={workflowStep < 1 || isProcessing}
             title="Arrange the parts until every connection is wired (W)"
-            style={{ '--flow-color': '#3fb950' }}
+            style={{ '--flow-color': 'var(--step-wire)' }}
           >
             <Cable size={14} />
             <span>Wire</span>
@@ -105,7 +105,7 @@ export function Topbar({
             onClick={() => onStepClick(3)}
             disabled={workflowStep < 2 || isProcessing}
             title="Shrink the board as far as possible, starting from the current layout, also after moving parts by hand (C)"
-            style={{ '--flow-color': '#a371f7' }}
+            style={{ '--flow-color': 'var(--step-compact)' }}
           >
             <Minimize2 size={14} />
             <span>Compact</span>
@@ -743,8 +743,8 @@ export function Topbar({
 const HINTS_KEY = 'pcb_hints_seen';
 const HINT_RUNS = 2; // show each hint until its step has been run this many times
 const HINTS = {
-  wire: { color: 'var(--acc)', text: <>Next: press <b>Wire</b> to connect everything</> },
-  compact: { color: 'var(--acc)', text: <>Now press <b>Compact</b> to shrink the board</> },
+  wire: { color: 'var(--step-wire)', text: <>Next: press <b>Wire</b> to connect everything</> },
+  compact: { color: 'var(--step-compact)', text: <>Now press <b>Compact</b> to shrink the board</> },
 };
 
 function readHints() {

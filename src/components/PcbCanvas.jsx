@@ -28,6 +28,14 @@ import {
 const TRACKING_MODES = { NONE: 'none', SNAP: 'snap', LIVE: 'live' };
 const clampZoom = (z) => Math.min(Math.max(z, 0.1), 10.0);
 
+// How much of the canvas bottom the floating result card covers (plus a gap), at most half of it
+function resultCardInset(svg) {
+    const card = svg?.closest('#ca-col')?.querySelector('.result-card');
+    if (!card) return 0;
+    const s = svg.getBoundingClientRect(), c = card.getBoundingClientRect();
+    return Math.min(Math.max(0, s.bottom - c.top + 8), s.height / 2);
+}
+
 // Centre and zoom that fit bounds b into the viewport
 function fitView(b, viewport) {
     const bbW = (b.maxCol - b.minCol + 1) * SP;
@@ -537,7 +545,9 @@ export function PcbCanvas({
 
             // always the current bounds: a snap requested while the engine's new board is still
             // arriving (load, end of a run) must fit the board that ends up there, not the old one
-            if (b) ({ targetCX, targetCY, fitZoom } = fitView(b, viewport));
+            // a snap frames the board in the part of the canvas the result card leaves free
+            const snapView = isSnap ? { width: viewport.width, height: viewport.height - resultCardInset(svgRef.current) } : viewport;
+            if (b) ({ targetCX, targetCY, fitZoom } = fitView(b, snapView));
             else return;
 
             const curZ = simZoom.current;
@@ -556,7 +566,7 @@ export function PcbCanvas({
             if (isSnap) {
                 // Snap mode: Use full viewport for initial placement consistency across Load/Route
                 simPan.current.x = viewport.width / 2 - targetCX * nextZ;
-                simPan.current.y = viewport.height / 2 - targetCY * nextZ;
+                simPan.current.y = snapView.height / 2 - targetCY * nextZ;
                 smoothCenterRef.current = { x: targetCX, y: targetCY };
             } else {
                 const worldCX = smoothCenterRef.current.x;

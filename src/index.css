@@ -70,10 +70,16 @@
   --ui-accent-active: var(--acc-active);
   --ui-accent-text: var(--acc-text);
 
-  --ui-purple: var(--acc);
-  --ui-purple-hover: var(--acc-hover);
-  --ui-purple-active: var(--acc-active);
-  --ui-purple-text: var(--acc-text);
+  /* the three workflow steps in the top bar; cards and hints about a step take its colour */
+  --step-load: #4da0ff;
+  --step-wire: #3fb950;
+  --step-compact: #a371f7;
+
+  /* filled purple (Compact): darker than --step-compact so white text stays readable */
+  --ui-purple: #8957e5;
+  --ui-purple-hover: #9a6af0;
+  --ui-purple-active: #7446d0;
+  --ui-purple-text: #fff;
 
   --ui-neutral: #262624;
   --ui-neutral-hover: #31312e;

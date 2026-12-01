@@ -84,7 +84,8 @@ function render(md) {
 
 const ANALYTICS = `<script data-goatcounter="${SITE}/stats/count" async src="/stats/count.js"></script>`;
 
-function page({ title, description, path, body, jsonld, type = 'article' }) {
+// twin: the page has a Markdown copy at <path without trailing slash>.md (scripts/build-markdown.js); noindex pages have none
+function page({ title, description, path, body, jsonld, type = 'article', twin = true }) {
     const url = SITE + path;
     return `<!doctype html>
 <html lang="en">
@@ -94,7 +95,7 @@ function page({ title, description, path, body, jsonld, type = 'article' }) {
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
 <link rel="canonical" href="${url}">
-<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+${twin ? `<link rel="alternate" type="text/markdown" href="${path.replace(/\/$/, '')}.md" title="This page as Markdown">\n` : ''}<link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta property="og:type" content="${type}">
@@ -203,7 +204,7 @@ for (const [file, slug, title] of [['imprint.md', 'imprint', 'Imprint'], ['priva
     const dir = join(OUT, slug);
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, 'index.html'), page({
-        title: `${title} | boardroute`, description: `${title} of boardroute.com`, path: `/${slug}/`, type: 'website', jsonld: [],
+        title: `${title} | boardroute`, description: `${title} of boardroute.com`, path: `/${slug}/`, type: 'website', jsonld: [], twin: false,
         body: `<main class="article-layout legal-page"><article class="prose">${html}</article></main>`,
     }).replace('<meta name="viewport"', '<meta name="robots" content="noindex">\n<meta name="viewport"'));
 }
@@ -259,7 +260,24 @@ writeFileSync(join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
 ${urls.map(u => `  <url><loc>${SITE}${u}</loc><lastmod>${TODAY}</lastmod></url>`).join('\n')}
 </urlset>
 `);
-writeFileSync(join(OUT, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /stats/\n\nSitemap: ${SITE}/sitemap.xml\n`);
+// A crawler that matches a named group ignores the `*` group completely (RFC 9309), so the AI crawlers get
+// their own group with exactly the same rules, never a bare "Allow: /". scripts/check-agent-readiness.mjs
+// fails the build if the two ever differ.
+const AI_AGENTS = ['GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-SearchBot', 'Claude-User', 'anthropic-ai', 'Claude-Web',
+    'CCBot', 'Google-Extended', 'Google-CloudVertexBot', 'Bytespider', 'meta-externalagent', 'meta-externalfetcher', 'FacebookBot', 'Amazonbot',
+    'Applebot', 'Applebot-Extended', 'Bingbot', 'Diffbot', 'omgili', 'Omgilibot', 'ICC-Crawler', 'Cotoyogi', 'cohere-ai', 'cohere-training-data-crawler',
+    'PetalBot', 'PerplexityBot', 'Perplexity-User', 'KimiBot', 'DuckAssistBot', 'MistralAI-User', 'YouBot', 'Timpibot', 'AI2Bot'];
+const ROBOT_RULES = ['Content-Signal: search=yes, ai-input=yes, ai-train=yes', 'Allow: /', 'Disallow: /stats/', 'Disallow: /api/'];
+writeFileSync(join(OUT, 'robots.txt'), `# Content Signals (contentsignals.org): search, ai-input (live answers) and ai-train are all allowed.
+User-agent: *
+${ROBOT_RULES.join('\n')}
+
+# Same rules for the AI crawlers: a named group replaces the * group, so the Disallow lines are repeated.
+${AI_AGENTS.map(a => `User-agent: ${a}`).join('\n')}
+${ROBOT_RULES.join('\n')}
+
+Sitemap: ${SITE}/sitemap.xml
+`);
 
 if (!existsSync(join(OUT, 'index.html'))) console.warn(`note: ${OUT}/index.html missing -- run vite build first`);
 console.log(`site: ${articles.length} articles + hub, ${partPages.length} part pages, sitemap with ${urls.length} URLs -> ${OUT}`);

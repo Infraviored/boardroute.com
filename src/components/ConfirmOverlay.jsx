@@ -2,25 +2,25 @@ import React from 'react';
 import { MOBILE_MQ } from '../mobile.js';
 import { ModalShell, Button } from './ui';
 
-export function ConfirmOverlay({ isOpen, title, message, onConfirm, onCancel }) {
+export function ConfirmOverlay({ isOpen, title, message, action, onConfirm, onCancel }) {
   if (!isOpen) return null;
 
   return (
     <ModalShell
       isOpen={isOpen}
       onClose={onCancel}
-      maxWidth="380px"
-      ariaLabel={title || 'Confirm action'}
+      maxWidth="440px"
+      ariaLabel={title || 'Confirm'}
       className="confirm-modal-shell"
     >
       <ModalShell.Header
-        title={title || 'Confirm action'}
+        title={title || 'Confirm'}
         onClose={onCancel}
       />
 
       <ModalShell.Body>
         <p className="confirm-modal-message">
-          {message || 'Are you sure you want to proceed?'}
+          {message || ''}
         </p>
       </ModalShell.Body>
 
@@ -29,7 +29,7 @@ export function ConfirmOverlay({ isOpen, title, message, onConfirm, onCancel }) 
           Cancel
         </Button>
         <Button variant="danger" onClick={onConfirm}>
-          Confirm action
+          {action || 'Confirm'}
         </Button>
       </ModalShell.Footer>
 
@@ -43,15 +43,12 @@ export function ConfirmOverlay({ isOpen, title, message, onConfirm, onCancel }) 
         }
         .confirm-modal-message {
           font-family: 'Inter', sans-serif;
-          font-size: 0.9em;
+          font-size: var(--fs-15);
           color: var(--txt1);
           line-height: 1.6;
           margin: 6px 0 16px 0;
         }
         @media ${MOBILE_MQ} {
-          .confirm-modal-shell {
-            width: calc(100vw - 32px);
-          }
           .confirm-modal-shell .ui-modal-footer {
             flex-direction: column-reverse;
             gap: 8px;

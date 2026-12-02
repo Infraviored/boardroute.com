@@ -21,6 +21,8 @@ import {
 
 export function Topbar({
   workflowStep,
+  hasWires = false,
+  quietHints = false,
   onStepClick,
   onUndo,
   onRedo,
@@ -67,20 +69,21 @@ export function Topbar({
   }, [runningStep]);
 
   // Next-step coach mark: after Load point at Wire, after Wire at Compact; only for the first runs.
-  const hintKey = isProcessing ? null : workflowStep === 1 ? 'wire' : workflowStep === 2 ? 'compact' : null;
+  // Follows the actual board: no wires yet -> Wire, wired -> Compact; nothing after a finished layout was loaded.
+  const hintKey = isProcessing || quietHints || workflowStep < 1 || workflowStep > 2 ? null : hasWires && workflowStep === 2 ? 'compact' : 'wire';
   const hint = hintKey && (hintsSeen[hintKey] || 0) < HINT_RUNS ? HINTS[hintKey] : null;
 
   return (
     <header id="topbar">
       <div className="topbar-row-1">
-        <div className="logo" ref={logoRef}>board<em>route.com</em></div>
+        <div className="logo" ref={logoRef}><img className="logo-board" src="/logo-board.svg" alt="board" /><img className="logo-route" src="/logo-route.svg" alt="route" /></div>
         <div className="sep logo-sep"></div>
         <div className="workflow-track">
           <button
             className={`flow-btn ${workflowStep >= 1 && !(workflowStep === 1 && isProcessing) ? 'completed' : ''} ${workflowStep === 1 && isProcessing ? 'processing' : ''} ${workflowStep === 0 && !isProcessing ? 'next' : ''}`}
             onClick={() => onStepClick(1)}
             disabled={isProcessing}
-            style={{ '--flow-color': '#4da0ff' }}
+            style={{ '--flow-color': 'var(--step-load)' }}
           >
             <FileJson size={14} />
             <span>Load</span>
@@ -91,7 +94,7 @@ export function Topbar({
             onClick={() => onStepClick(2)}
             disabled={workflowStep < 1 || isProcessing}
             title="Arrange the parts until every connection is wired (W)"
-            style={{ '--flow-color': 'var(--grn-bright)' }}
+            style={{ '--flow-color': 'var(--step-wire)' }}
           >
             <Cable size={14} />
             <span>Wire</span>
@@ -102,7 +105,7 @@ export function Topbar({
             onClick={() => onStepClick(3)}
             disabled={workflowStep < 2 || isProcessing}
             title="Shrink the board as far as possible, starting from the current layout, also after moving parts by hand (C)"
-            style={{ '--flow-color': '#a371f7' }}
+            style={{ '--flow-color': 'var(--step-compact)' }}
           >
             <Minimize2 size={14} />
             <span>Compact</span>
@@ -114,11 +117,11 @@ export function Topbar({
 
       <div className="topbar-actions">
         <div className="btn-group">
-          <button className="tbtn" onClick={onClearWires} title="Delete all wires" disabled={isProcessing}>
+          <button className="tbtn" onClick={onClearWires} title="Clear wires: remove every wire, parts stay where they are" disabled={isProcessing}>
             <Eraser size={16} />
-            Clear
+            Clear wires
           </button>
-          <button className="tbtn" onClick={onRouteOnly} title="Re-route the wires without moving any part (e.g. after moving parts by hand)" disabled={isProcessing}>
+          <button className="tbtn" onClick={onRouteOnly} title="Reroute: wire again without moving any part, e.g. after moving parts by hand" disabled={isProcessing}>
             <Zap size={16} />
             Reroute
           </button>
@@ -146,7 +149,7 @@ export function Topbar({
 
         <button className={`tbtn share-btn ${shareState || ''}`} onClick={() => share()} disabled={!hasLayout || isProcessing} title="Copy a link to this board (circuit and layout inside the link, nothing is uploaded)">
           <Share2 size={16} />
-          <span className="docs-link-label">{shareState === 'copied' ? 'Link copied' : shareState === 'failed' ? 'Copy failed' : 'Share'}</span>
+          <span className="docs-link-label">{shareState === 'copied' ? 'Link copied' : shareState === 'failed' ? 'Copy failed' : 'Share link'}</span>
         </button>
 
         <button className="tbtn export-btn" onClick={onExportSVG} disabled={!hasLayout} title="Export: image (SVG/PNG), print, project file">
@@ -159,7 +162,7 @@ export function Topbar({
           <span className="docs-link-label">How it works</span>
         </a>
 
-        <button className="tbtn reset-btn" onClick={onReset} title="Reset Project" aria-label="Reset Project">
+        <button className="tbtn reset-btn" onClick={onReset} title="Reset board" aria-label="Reset board">
           <RotateCcw size={16} />
         </button>
       </div>
@@ -280,17 +283,30 @@ export function Topbar({
           white-space: nowrap;
           letter-spacing: -0.03em;
           display: flex;
-          align-items: baseline;
+          align-items: flex-end;
           flex-shrink: 0;
         }
 
         .logo-sep {
           margin-left: 0 !important;
         }
+
+        /* Wide screens: the wordmark fills the column above the left sidebar (up to the separator),
+           scaled by width; "route" keeps sitting on the baseline of the copper letters */
+        @media (min-width: 1151px) {
+          .logo { max-width: 340px; padding: 4px 16px 0 0; box-sizing: border-box; gap: 1.5%; }
+          .logo .logo-board { width: 56.5%; height: auto; }
+          .logo .logo-route { width: 42%; height: auto; margin-bottom: 4.8%; }
+          /* the three workflow steps fill the taller bar (ids win over the base .flow-btn rules below) */
+          #topbar .flow-btn { font-size: var(--fs-15); padding: 11px 26px 11px 34px; gap: 10px; }
+          #topbar .flow-btn:first-child { padding-left: 24px; }
+          #topbar .flow-btn:last-child { padding-right: 24px; }
+          #topbar .flow-btn svg { width: 17px; height: 17px; }
+        }
         
         /* Responsive Spacing */
         @media (max-width: 1150px) {
-          .logo { width: 140px; }
+          .logo { width: auto; margin-right: 8px; }
           .sep { margin: 0 6px; }
           .btn-group, .workflow-track, .tbtn { margin: 0 4px; }
         }
@@ -323,11 +339,6 @@ export function Topbar({
           .topbar-actions .sep { height: 16px; }
           .topbar-actions .spc { display: none; }
         }
-        .logo em {
-          color: var(--blu-bright);
-          font-style: normal;
-          font-weight: 600;
-        }
 
         .sep {
           width: 1px;
@@ -343,6 +354,8 @@ export function Topbar({
           flex-shrink: 0;
         }
         
+        .sep:not(.logo-sep) { background: none; }
+
         .btn-group, .workflow-track, .tbtn {
           margin: 0 8px;
           flex-shrink: 0;
@@ -367,28 +380,25 @@ export function Topbar({
         }
 
         .tbtn {
-          background: var(--ui-neutral);
-          border: 1px solid var(--border);
+          background: transparent;
+          border: 1px solid transparent;
           color: var(--txt1);
           padding: 6px 12px;
           height: 34px;
           border-radius: var(--radius-md);
           cursor: pointer;
-          font-size: .82em;
+          font-size: var(--fs-13);
           font-weight: 500;
           display: flex;
           align-items: center;
           gap: 8px;
-          transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+          transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, opacity 0.14s ease, box-shadow 0.14s ease, transform 0.14s ease;
           white-space: nowrap;
           position: relative;
         }
         .tbtn:hover:not(:disabled) {
           background: var(--ui-neutral-hover);
-          border-color: var(--border2);
           color: var(--txt0);
-          transform: translateY(-1px);
-          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
           z-index: 10;
         }
         .tbtn:active:not(:disabled) {
@@ -397,8 +407,10 @@ export function Topbar({
         }
 
         .docs-link { text-decoration: none; }
-        .export-btn { color: var(--txt0); }
-        .share-btn.copied { color: var(--grn-bright); border-color: rgba(63,185,80,.5); }
+        /* the one filled button: the main way out of the app */
+        .export-btn { color: var(--txt0); background: var(--ui-neutral); border-color: var(--border2); }
+        .export-btn:hover:not(:disabled) { border-color: rgba(255, 255, 255, 0.25); }
+        .share-btn.copied { color: var(--grn-bright); border-color: rgba(116,179,134,.5); }
         .share-btn.failed { color: var(--red); }
         @media (max-width: 1500px) and (min-width: 951px) { .docs-link-label { display: none; } }
 
@@ -427,12 +439,12 @@ export function Topbar({
           color: var(--txt2);
           padding: 7px 20px 7px 28px;
           cursor: pointer;
-          font-size: .78em;
-          font-weight: 700;
+          font-size: var(--fs-12);
+          font-weight: 600;
           display: flex;
           align-items: center;
           gap: 9px;
-          transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+          transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, opacity 0.14s ease, box-shadow 0.14s ease, transform 0.14s ease;
           position: relative;
           border-radius: 0;
           clip-path: polygon(
@@ -459,7 +471,7 @@ export function Topbar({
         }
         
         .flow-btn.completed {
-          background: var(--bg3);
+          background: var(--bg4);
           color: var(--txt0);
           z-index: 1;
           opacity: 1 !important;
@@ -467,44 +479,23 @@ export function Topbar({
         }
 
         .flow-btn.next {
-          background: var(--bg3);
+          background: var(--bg4);
           color: var(--txt0);
-          box-shadow: 0 4px 12px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.1);
+          box-shadow: inset 0 1px 0 rgba(255,255,255,0.06);
           z-index: 2;
         }
 
         .flow-btn.processing {
           background-color: var(--bg4);
-          background-image: linear-gradient(90deg, 
-            transparent 0%, 
-            color-mix(in srgb, var(--flow-color), transparent 85%) 50%, 
-            transparent 100%
-          );
-          background-size: 200% 100%;
+          background-image: linear-gradient(color-mix(in srgb, var(--flow-color), transparent 90%), color-mix(in srgb, var(--flow-color), transparent 90%));
           color: var(--txt0);
           z-index: 5;
-          filter: drop-shadow(0 0 10px color-mix(in srgb, var(--flow-color), transparent 60%));
-          animation: flow-scan-bg 1.5s infinite linear;
           opacity: 1 !important; /* Force visibility even if disabled */
-        }
-
-        /* Pulsing indicator for the target step */
-        @keyframes flow-pulse {
-          0% { opacity: 0.6; transform: scaleX(1); }
-          50% { opacity: 1; transform: scaleX(1.05); }
-          100% { opacity: 0.6; transform: scaleX(1); }
-        }
-
-        /* Scanning effect for processing background */
-        @keyframes flow-scan-bg {
-          0% { background-position: 200% 0; }
-          100% { background-position: -200% 0; }
         }
 
         .flow-btn.completed svg { color: var(--flow-color); opacity: 0.9; }
         .flow-btn.next svg, .flow-btn.processing svg {
           color: var(--flow-color);
-          filter: drop-shadow(0 0 8px var(--flow-color));
         }
 
         .flow-btn.completed::before, .flow-btn.next::before, .flow-btn.processing::before {
@@ -518,11 +509,11 @@ export function Topbar({
           pointer-events: none;
         }
         .flow-btn.completed::before { opacity: 0.5; }
-        .flow-btn.next::before { opacity: 0.9; box-shadow: 0 0 10px var(--flow-color); animation: flow-pulse 2s infinite ease-in-out; }
-        .flow-btn.processing::before { opacity: 1; box-shadow: 0 0 15px var(--flow-color); animation: flow-pulse 0.8s infinite ease-in-out; }
+        .flow-btn.next::before { opacity: 1; }
+        .flow-btn.processing::before { opacity: 1; }
 
         .flow-btn:disabled:not(.processing):not(.completed) {
-          opacity: 0.15;
+          opacity: 0.22;
           cursor: not-allowed;
           filter: grayscale(1);
         }
@@ -534,21 +525,19 @@ export function Topbar({
         }
 
         .svg-export-btn {
-          color: #ffb44a;
-          background: rgba(255, 180, 74, 0.08);
-          border: 1px solid rgba(255, 180, 74, 0.2);
-          font-weight: 700;
+          color: var(--txt0);
+          background: var(--ui-neutral);
+          border: 1px solid var(--border2);
+          font-weight: 600;
         }
         .svg-export-btn:hover:not(:disabled) {
-          background: rgba(255, 180, 74, 0.2);
-          color: #fff;
-          border-color: #ffb44a;
+          background: var(--ui-neutral-hover);
+          color: var(--txt0);
+          border-color: var(--border2);
         }
 
         .reset-btn {
-          color: var(--ui-danger-subtle-text);
-          background: var(--ui-danger-subtle-bg);
-          border: 1px solid var(--ui-danger-subtle-border);
+          color: var(--txt1);
           border-radius: var(--radius-md);
         }
         .reset-btn:hover:not(:disabled) {
@@ -577,8 +566,10 @@ export function Topbar({
           padding: 16px 16px calc(16px + env(safe-area-inset-bottom, 0px));
           box-shadow: 0 -8px 32px rgba(0,0,0,0.5);
           animation: sheet-up 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-          max-height: 80dvh;
-          overflow-y: auto;
+          /* whole viewport minus the safe area on top; only the list scrolls, header stays */
+          max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 12px);
+          display: flex;
+          flex-direction: column;
         }
         @keyframes sheet-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
         .mas-header {
@@ -588,9 +579,9 @@ export function Topbar({
           margin-bottom: 14px;
         }
         .mas-title {
-          font-family: 'Outfit', sans-serif;
-          font-size: 1.1rem;
-          font-weight: 700;
+
+          font-size: var(--fs-18);
+          font-weight: 600;
           color: var(--txt0);
         }
         .mas-close {
@@ -611,6 +602,15 @@ export function Topbar({
           display: grid;
           grid-template-columns: repeat(2, 1fr);
           gap: 10px;
+          min-height: 0;
+          overflow-y: auto;
+          overscroll-behavior: contain;
+        }
+        /* phone sideways: three columns so the whole list fits without scrolling */
+        @media (max-height: 500px) and (orientation: landscape) {
+          .mas-grid { grid-template-columns: repeat(3, 1fr); }
+          .mobile-action-sheet { padding-top: 10px; }
+          .mas-header { margin-bottom: 8px; }
         }
         .mas-btn {
           display: flex;
@@ -622,8 +622,8 @@ export function Topbar({
           border: 1px solid var(--border);
           border-radius: var(--radius-md);
           color: var(--txt0);
-          font-family: 'Outfit', sans-serif;
-          font-size: 0.88rem;
+
+          font-size: var(--fs-15);
           font-weight: 600;
           cursor: pointer;
           text-decoration: none;
@@ -653,13 +653,13 @@ export function Topbar({
           #topbar {
             display: grid !important;
             grid-template-columns: 1fr auto;
-            grid-template-rows: 40px 44px;
+            grid-template-rows: 44px 44px;
             align-items: center;
             column-gap: 8px;
             row-gap: 6px;
             height: auto !important;
             min-height: 0 !important;
-            padding: 6px 10px 8px !important;
+            padding: max(6px, env(safe-area-inset-top, 0px)) max(10px, env(safe-area-inset-right, 0px)) 8px max(10px, env(safe-area-inset-left, 0px)) !important;
             overflow: visible;
           }
           #topbar > .sep { display: none !important; }
@@ -684,9 +684,9 @@ export function Topbar({
             display: flex !important;
             align-items: center;
             justify-content: center;
-            width: 40px;
-            height: 40px;
-            min-width: 40px;
+            width: 44px;
+            height: 44px;
+            min-width: 44px;
             background: var(--bg4);
             border: 1px solid var(--border);
             border-radius: 8px;
@@ -699,8 +699,8 @@ export function Topbar({
             background: var(--bg3);
             color: var(--txt0);
           }
-          /* steps: 40 px tap height (the chevron clip-path rules out an invisible hit area) */
-          #topbar .workflow-track .flow-btn { min-height: 40px; }
+          /* steps: 44 px tap height (the chevron clip-path rules out an invisible hit area) */
+          #topbar .workflow-track .flow-btn { min-height: 44px; }
         }
         /* phone held sideways: logo, steps and menu in one row, so the canvas keeps its height */
         @media ${LANDSCAPE_MQ} {
@@ -708,7 +708,7 @@ export function Topbar({
             grid-template-columns: auto minmax(0, 1fr) auto;
             grid-template-rows: 44px;
             column-gap: 12px;
-            padding: 4px max(10px, env(safe-area-inset-right)) 4px max(10px, env(safe-area-inset-left)) !important;
+            padding: max(4px, env(safe-area-inset-top, 0px)) max(10px, env(safe-area-inset-right)) 4px max(10px, env(safe-area-inset-left)) !important;
           }
           #topbar .workflow-track { grid-column: 2; grid-row: 1; max-width: 460px; justify-self: center; }
           .mobile-more-btn { grid-column: 3; grid-row: 1; margin-left: 0; }
@@ -719,11 +719,11 @@ export function Topbar({
           position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
           z-index: 1100; display: flex; align-items: center; gap: 8px;
           padding: 10px 16px; border-radius: var(--radius-full, 999px);
-          background: var(--bg3); border: 1px solid rgba(63,185,80,.5); color: var(--grn-bright);
-          font-family: 'Outfit', sans-serif; font-weight: 700; font-size: 0.9rem; white-space: nowrap;
+          background: var(--bg3); border: 1px solid var(--border2); color: var(--txt0);
+ font-weight: 600; font-size: var(--fs-15); white-space: nowrap;
           box-shadow: 0 8px 28px rgba(0,0,0,.55); animation: mas-fade 0.2s ease-out;
         }
-        .share-toast.failed { color: var(--red); border-color: rgba(248,81,73,.5); }
+        .share-toast.failed { color: var(--red); border-color: rgba(224,103,92,.5); }
       `}} />
       {hint && (
         <CoachMark
@@ -743,8 +743,8 @@ export function Topbar({
 const HINTS_KEY = 'pcb_hints_seen';
 const HINT_RUNS = 2; // show each hint until its step has been run this many times
 const HINTS = {
-  wire: { color: 'var(--grn-bright)', text: <>Next: press <b>Wire</b> to connect everything</> },
-  compact: { color: '#a371f7', text: <>Now press <b>Compact</b> to shrink the board</> },
+  wire: { color: 'var(--step-wire)', text: <>Next: press <b>Wire</b> to connect everything</> },
+  compact: { color: 'var(--step-compact)', text: <>Now press <b>Compact</b> to shrink the board</> },
 };
 
 function readHints() {
@@ -810,11 +810,11 @@ function CoachMark({ targetRef, watchRef, color, onDismiss, children }) {
           backdrop-filter: blur(12px);
           border: 1px solid color-mix(in srgb, var(--coach-color), transparent 40%);
           border-radius: 10px;
-          box-shadow: 0 8px 28px rgba(0,0,0,0.5), 0 0 18px color-mix(in srgb, var(--coach-color), transparent 75%);
+          box-shadow: 0 8px 28px rgba(0,0,0,0.5);
           font-size: var(--fs-sm);
           color: var(--txt0);
           line-height: 1.35;
-          animation: coach-in 0.35s cubic-bezier(0.16, 1, 0.3, 1), coach-bob 2.4s 0.4s ease-in-out infinite;
+          animation: coach-in 0.35s cubic-bezier(0.16, 1, 0.3, 1);
         }
         .coach-mark::before {
           content: '';
@@ -828,7 +828,7 @@ function CoachMark({ targetRef, watchRef, color, onDismiss, children }) {
           border-top: 1px solid color-mix(in srgb, var(--coach-color), transparent 40%);
           transform: rotate(45deg);
         }
-        .coach-text b { color: var(--coach-color); font-weight: 800; }
+        .coach-text b { color: var(--coach-color); font-weight: 600; }
         .coach-close {
           display: flex; align-items: center; justify-content: center;
           width: 22px; height: 22px; flex-shrink: 0;
@@ -840,7 +840,6 @@ function CoachMark({ targetRef, watchRef, color, onDismiss, children }) {
           .coach-close { width: 40px; height: 40px; margin: -9px -6px -9px -8px; }
         }
         @keyframes coach-in { from { opacity: 0; translate: 0 -6px; } to { opacity: 1; translate: 0 0; } }
-        @keyframes coach-bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 3px; } }
         @media (prefers-reduced-motion: reduce) { .coach-mark { animation: none; } }
       `}} />
     </>,

@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && node scripts/build-site.js && node scripts/build-parts.js",
+    "build": "vite build && node scripts/build-site.js && node scripts/build-parts.js && node scripts/build-markdown.js && node scripts/check-agent-readiness.mjs",
+    "indexnow": "node scripts/indexnow-submit.mjs",
     "build:site": "node scripts/build-site.js",
     "lint": "eslint .",
     "preview": "vite preview",
@@ -29,6 +30,8 @@
     "eslint-plugin-react-refresh": "^0.4.24",
     "globals": "^16.5.0",
     "marked": "^16.4.2",
+    "turndown": "^7.2.5",
+    "turndown-plugin-gfm": "^1.0.2",
     "vite": "^7.3.1"
   }
 }

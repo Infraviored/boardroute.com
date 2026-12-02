@@ -34,5 +34,8 @@ bench/results/
 # OCR engine copied from node_modules (scripts/copy-ocr-assets.js)
 public/ocr/
 
+# IndexNow: what this checkout last submitted (scripts/indexnow-submit.mjs)
+.indexnow-state.json
+
 # account API database (server/)
 server/data/

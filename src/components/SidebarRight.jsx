@@ -127,10 +127,10 @@ export function SidebarRight({
       {/* Board stats: always visible, one compact block */}
       <div className="rs-stats" aria-label="Board stats">
         <div className="rs-stat-grid">
-          <div className="rs-stat"><span className="rs-v">{stats.components}</span><span className="rs-l">parts</span></div>
-          <div className="rs-stat"><span className="rs-v" style={{ color: 'var(--blu-bright)' }}>{stats.nets}</span><span className="rs-l">nets</span></div>
-          <div className="rs-stat"><span className="rs-v">{stats.footprint || '—'}</span><span className="rs-l">holes</span></div>
-          <div className="rs-stat"><span className="rs-v">{stats.wireLength || '—'}</span><span className="rs-l">wire</span></div>
+          <div className="rs-stat"><span className="rs-v">{stats.components}</span><span className="rs-l">Parts</span></div>
+          <div className="rs-stat"><span className="rs-v">{stats.nets}</span><span className="rs-l">Nets</span></div>
+          <div className="rs-stat"><span className="rs-v">{stats.footprint || '—'}</span><span className="rs-l">Holes</span></div>
+          <div className="rs-stat"><span className="rs-v">{stats.wireLength || '—'}</span><span className="rs-l">Wire</span></div>
         </div>
         <div className="rs-progress" title="Share of connections that are wired">
           <div className="rs-progress-bar" style={{ width: `${stats.completion || 0}%`, background: done ? 'var(--grn-bright)' : 'var(--blu-bright)' }} />
@@ -151,7 +151,7 @@ export function SidebarRight({
       <section className={`rs-sec ${open.comp ? 'open' : ''}`}>
         <button type="button" className="rs-head" onClick={() => toggle('comp')} aria-expanded={!!open.comp}>
           <MousePointer2 size={15} />
-          <span className="rs-title">{selectedComp?.name && selectedComp.name !== '?' ? selectedComp.name : 'Component'}</span>
+          <span className="rs-title">{selectedComp?.name && selectedComp.name !== '?' ? selectedComp.name : 'Part'}</span>
           {selectedComp
             ? <span className="rs-chip">{selectedComp.id}</span>
             : <span className="rs-chip muted">none</span>}
@@ -218,7 +218,7 @@ export function SidebarRight({
       <section className={`rs-sec ${open.nets ? 'open' : ''}`}>
         <button type="button" className="rs-head" onClick={() => toggle('nets')} aria-expanded={!!open.nets}>
           <Share2 size={15} />
-          <span className="rs-title">Network</span>
+          <span className="rs-title">Nets</span>
           {selectedNet
             ? <span className="rs-chip" style={{ '--chip-color': netColor(selectedNet) }}>{selectedNet}</span>
             : <span className="rs-chip muted">{netCount}</span>}
@@ -239,8 +239,9 @@ export function SidebarRight({
                   onMouseLeave={() => setHoveredNet(null)}
                   onClick={() => setSelectedNet(selectedNet === name ? null : name)}
                 >
-<span className="net-name">{name}</span>
-                  <span className={`net-count ${pins.length === 1 ? 'lonely' : ''}`} title={pins.length === 1 ? 'Only one pin: connected to nothing' : undefined}>{pins.length}P</span>
+<span className="net-dot" aria-hidden="true" />
+                  <span className="net-name">{name}</span>
+                  <span className={`net-count ${pins.length === 1 ? 'lonely' : ''}`} title={pins.length === 1 ? 'Only one pin: connected to nothing' : undefined}>{pins.length === 1 ? '1 pin' : `${pins.length} pins`}</span>
                 </div>
               );
             })}
@@ -276,7 +277,7 @@ export function SidebarRight({
         }
 .section-header h2 {
            font-size: var(--fs-lg);
-           font-weight: 700;
+           font-weight: 600;
            margin: 0;
            letter-spacing: -0.01em;
            color: var(--txt0);
@@ -333,7 +334,7 @@ export function SidebarRight({
         .rs-v {
           font-family: 'Outfit', sans-serif;
           font-size: var(--fs-md);
-          font-weight: 800;
+          font-weight: 600;
           color: var(--txt0);
           white-space: nowrap;
           overflow: hidden;
@@ -341,11 +342,9 @@ export function SidebarRight({
           max-width: 100%;
         }
         .rs-l {
-          font-size: 0.66em;
+          font-size: var(--fs-12);
           color: var(--txt1);
-          font-weight: 700;
-          text-transform: uppercase;
-          letter-spacing: 0.04em;
+          font-weight: 600;
         }
         .rs-progress {
           margin-top: 8px;
@@ -365,18 +364,18 @@ export function SidebarRight({
           font-weight: 600;
         }
         .rs-jumpers { color: var(--blu-bright); }
-        .rs-lonely { display: flex; gap: 6px; align-items: flex-start; margin-top: 8px; font-size: 12px; line-height: 1.35; color: var(--org); }
+        .rs-lonely { display: flex; gap: 6px; align-items: flex-start; margin-top: 8px; font-size: var(--fs-12); line-height: 1.35; color: var(--org); }
         .rs-standin { margin: 8px 12px 0; padding: 8px 10px; border: 1px dashed var(--org); border-radius: 8px; }
-        .rs-standin-head { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; line-height: 1.35; color: var(--org); }
+        .rs-standin-head { display: flex; gap: 6px; align-items: flex-start; font-size: var(--fs-12); line-height: 1.35; color: var(--org); }
         .rs-standin-head svg { flex: none; margin-top: 1px; }
         .rs-standin-btns { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
-        .rs-standin-btns button { text-align: left; padding: 6px 10px; font-size: 12px; font-weight: 600; background: var(--bg3, transparent); color: var(--txt0); border: 1px solid var(--border); border-radius: 6px; cursor: pointer; }
+        .rs-standin-btns button { text-align: left; padding: 6px 10px; font-size: var(--fs-12); font-weight: 600; background: var(--bg3, transparent); color: var(--txt0); border: 1px solid var(--border); border-radius: 6px; cursor: pointer; }
         .rs-standin-btns button:hover { border-color: var(--org); }
         .rs-lonely svg { flex: none; margin-top: 1px; }
-        .rs-board { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; font-size: 12px; color: var(--txt2); }
+        .rs-board { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; font-size: var(--fs-12); color: var(--txt2); }
         .rs-board-row { display: flex; align-items: center; gap: 5px; min-width: 0; }
         .rs-board-l { font-weight: 600; width: 44px; flex: none; }
-        .rs-board input { width: 42px; height: 24px; padding: 0 4px; text-align: center; background: var(--bg0); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--txt0); font: inherit; font-size: 12px; -moz-appearance: textfield; flex: none; }
+        .rs-board input { width: 42px; height: 24px; padding: 0 4px; text-align: center; background: var(--bg0); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--txt0); font: inherit; font-size: var(--fs-12); -moz-appearance: textfield; flex: none; }
         .rs-board input::-webkit-outer-spin-button, .rs-board input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
         .rs-board input:focus { outline: none; border-color: var(--ui-accent-hover); }
         .rs-board-x { color: var(--txt2); }
@@ -406,9 +405,9 @@ export function SidebarRight({
         .rs-head > svg:first-child { color: var(--txt1); opacity: 0.7; flex-shrink: 0; }
         .rs-sec.open .rs-head > svg:first-child { color: var(--blu-bright); opacity: 0.9; }
         .rs-title {
-          font-family: 'Outfit', sans-serif;
+
           font-size: var(--fs-md);
-          font-weight: 700;
+          font-weight: 600;
           white-space: nowrap;
           overflow: hidden;
           text-overflow: ellipsis;
@@ -419,7 +418,7 @@ export function SidebarRight({
           margin-left: auto;
           font-family: 'Consolas', monospace;
           font-size: var(--fs-xs);
-          font-weight: 700;
+          font-weight: 600;
           color: var(--chip-color);
           background: color-mix(in srgb, var(--chip-color), transparent 88%);
           border: 1px solid color-mix(in srgb, var(--chip-color), transparent 65%);
@@ -466,8 +465,8 @@ export function SidebarRight({
         .rs-rings { padding: 6px 0; border-bottom: 1px solid var(--border); }
         .rs-rings-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: var(--fs-xs); color: var(--txt1); font-weight: 600; }
         .rs-seg { display: flex; gap: 2px; background: var(--bg0); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 2px; }
-        .rs-seg button { background: none; border: 0; color: var(--txt1); font: inherit; font-size: var(--fs-xs); font-weight: 700; padding: 4px 10px; border-radius: var(--radius-sm); cursor: pointer; }
-        .rs-seg button.active { background: var(--ui-accent); color: #fff; }
+        .rs-seg button { background: none; border: 0; color: var(--txt1); font: inherit; font-size: var(--fs-xs); font-weight: 600; padding: 4px 10px; border-radius: var(--radius-sm); cursor: pointer; }
+        .rs-seg button.active { background: var(--ui-accent); color: var(--acc-text); }
         .rs-rings-hint { margin-top: 4px; font-size: var(--fs-xs); color: var(--txt2); }
         .prop-icon { color: var(--txt2); flex-shrink: 0; }
         .prop-label { font-size: var(--fs-xs); color: var(--txt1); font-weight: 600; width: 45px; flex-shrink: 0; }
@@ -483,11 +482,10 @@ export function SidebarRight({
 
         .pin-list-header {
            font-size: var(--fs-xs);
-           font-weight: 800;
+           font-weight: 600;
            color: var(--txt1);
            margin-top: 12px;
            margin-bottom: 4px;
-           text-transform: uppercase;
         }
         .pin-list {
            display: grid;
@@ -519,41 +517,38 @@ export function SidebarRight({
           padding: 6px 10px;
           gap: 10px;
           border: 1px solid var(--border);
-          border-left: 3px solid var(--net-color);
           background: var(--ui-neutral);
           border-radius: var(--radius-md);
-          transition: all 0.15s ease;
+          transition: background-color 0.15s, border-color 0.15s;
           cursor: pointer;
           user-select: none;
         }
         .net-row:hover { 
           background: var(--ui-neutral-hover); 
           border-color: var(--border2);
-          border-left-color: var(--net-color);
         }
         .net-row.sel {
            background: var(--ui-neutral-hover);
-           border-color: var(--net-color);
-           box-shadow: 0 0 0 1px var(--net-color), 0 0 12px color-mix(in srgb, var(--net-color), transparent 60%);
+           border-color: var(--border2);
+           box-shadow: inset 0 0 0 1px var(--border2);
         }
 .net-name { 
           flex: 1; 
           font-size: var(--fs-md); 
           color: var(--txt0); 
           font-family: 'Consolas', monospace; 
-          font-weight: 600; 
+          font-weight: 500; 
+          text-transform: none;
           white-space: nowrap;
           overflow: hidden;
           text-overflow: ellipsis;
         }
+        .net-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--net-color); flex-shrink: 0; }
         .net-count { 
           font-size: var(--fs-xs); 
-          font-weight: 800; 
+          font-weight: 500; 
           color: var(--txt2); 
-          background: var(--bg2);
-          padding: 1px 5px;
-          border-radius: var(--radius-xs);
-          border: 1px solid var(--border);
+          white-space: nowrap;
           flex-shrink: 0;
         }
 
@@ -572,17 +567,17 @@ export function SidebarRight({
             border-bottom: 1px solid var(--border);
           }
 .mobile-sheet-title {
-            font-family: 'Outfit', sans-serif;
-            font-size: 1rem;
-            font-weight: 700;
+
+            font-size: var(--fs-15);
+            font-weight: 600;
             color: var(--txt0);
           }
           .mobile-sheet-close {
             background: none;
             border: none;
             color: var(--txt1);
-            width: 40px;
-            height: 40px;
+            width: 44px;
+            height: 44px;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -600,6 +595,9 @@ export function SidebarRight({
           .rs-head {
             min-height: 44px;
           }
+          /* 44 px tap targets: colour rings, stand-in actions */
+          .rs-seg button { min-height: 44px; padding: 4px 14px; }
+          .rs-standin-btns button { min-height: 44px; padding: 8px 12px; font-size: var(--fs-13); }
           .rs-stat {
             padding: 8px 4px;
           }

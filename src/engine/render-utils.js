@@ -77,14 +77,18 @@ function jumperSVG(x1, y1, x2, y2, color, { width = 2.4, hidden = false } = {}) 
 }
 
 // opts.solderSide: jumpers lie on the other side, so they show only as faint dashed lines.
+const DIM_OPACITY = 0.25;
 export function generateWiresSVG(wires, activeNets = [], opts = {}) {
   let out = '';
   let jumpers = '';
   wires.forEach(w => {
     const isActive = activeNets.includes(w.net);
+    // a net is in focus (selected / hovered / of the selected part): all others recede
+    const dim = activeNets.length > 0 && !isActive;
+    const op = dim ? ` opacity="${DIM_OPACITY}"` : '';
     if (isJumper(w)) {
       const [a, b] = w.path;
-      jumpers += jumperSVG(cellPx(a.col), cellPx(a.row), cellPx(b.col), cellPx(b.row), netColor(w.net), { width: isActive ? 3.4 : 2.4, hidden: !!opts.solderSide });
+      jumpers += `<g${op}>` + jumperSVG(cellPx(a.col), cellPx(a.row), cellPx(b.col), cellPx(b.row), netColor(w.net), { width: isActive ? 3.4 : 2.4, hidden: !!opts.solderSide }) + '</g>';
       return;
     }
     if (w.failed) {
@@ -95,7 +99,7 @@ export function generateWiresSVG(wires, activeNets = [], opts = {}) {
     if (!w.path) return;
     const pts = w.path.map(pt => `${cellPx(pt.col)},${cellPx(pt.row)}`).join(' ');
     const color = netColor(w.net);
-    out += `<polyline points="${pts}" fill="none" class="${isActive ? 'wire-active' : ''}" stroke="${color}" stroke-width="${isActive ? 3.8 : 2.8}" stroke-linecap="round" stroke-linejoin="round" style="${isActive ? `--wire-color: ${color}` : ''}"/>`;
+    out += `<polyline points="${pts}"${op} fill="none" class="${isActive ? 'wire-active' : ''}" stroke="${color}" stroke-width="${isActive ? 3.8 : 2.8}" stroke-linecap="round" stroke-linejoin="round" style="${isActive ? `--wire-color: ${color}` : ''}"/>`;
   });
   // Jumpers sit on the component side, above the copper
   return out + jumpers;
@@ -281,13 +285,25 @@ export function segmentIntersectsRect(x1, y1, x2, y2, rx, ry, rw, rh) {
 
 // Text sizes (px at SP = 28). The board can be zoomed, the export is looked at whole (and printed
 // with one hole = 2.54 mm), so it gets a floor well above the board's smallest sizes.
-export const BOARD_TEXT = { inMin: 7, sub: 5.5, tag: 7.5, pin: 6, pinLong: 6, pinCoord: 6.5 };
+export const BOARD_TEXT = { inMin: 8, sub: 6.5, tag: 8.5, pin: 6, pinLong: 6, pinCoord: 6.5 };
 export const EXPORT_TEXT = { inMin: 9, sub: 7.5, tag: 9, pin: 7.5, pinLong: 6.5, pinCoord: 8 };
 
 // title: partTitle(c); sub: the id when it says something the title doesn't, else null
 function insideLabel(c, title, sub, T) {
   const b = bodyRect(c), pr = SP * .22 + 3;
   const pins = c.pins.map(p => [cellPx(p.col), cellPx(p.row)]);
+  const band = ringBand(c);
+  if (band) {
+    // A resistor with colour rings: text on the rings hides both (the export's big "330 Ω"
+    // across the bands). The value goes small just above a lying body; a standing one gets a tag.
+    if (!band.flat || !title) return null;
+    const fs = T.inMin, w = textWidth(title, fs) + 2.5, h = fs + 2.5, cx = band.cx, y0 = band.top - h - .5;
+    const clearOfPins = pins.every(([px, py]) => {
+      const dx = Math.max(cx - w / 2 - px, 0, px - cx - w / 2), dy = Math.max(y0 - py, 0, py - y0 - h);
+      return dx * dx + dy * dy > pr * pr;
+    });
+    return clearOfPins && w <= band.len + 8 ? { mode: 'in', cx, y0, fs, sfs: T.sub, main: title, sub: null, w, h } : null;
+  }
   const clear = (x0, y0, x1, y1) => x0 >= b.x + 3 && x1 <= b.x + b.w - 3 && y0 >= b.y + 2 && y1 <= b.y + b.h - 2
     && pins.every(([px, py]) => { const dx = Math.max(x0 - px, 0, px - x1), dy = Math.max(y0 - py, 0, py - y1); return dx * dx + dy * dy > pr * pr; });
   const cx = b.x + b.w / 2;
@@ -299,7 +315,7 @@ function insideLabel(c, title, sub, T) {
       const w = Math.max(textWidth(main, fs), sub ? textWidth(sub, sfs) : 0) + 2.5;
       const h = fs + (sub ? sfs * 1.15 : 0) + 2.5;
       for (const cy of ys) {
-        if (clear(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2)) return { mode: 'in', cx, y0: cy - h / 2, fs, sfs, main, sub };
+        if (clear(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2)) return { mode: 'in', cx, y0: cy - h / 2, fs, sfs, main, sub, w, h };
       }
     }
   }
@@ -313,25 +329,42 @@ function insideLabel(c, title, sub, T) {
 export function layoutPartLabels(components, opts = {}) {
   const res = {};
   const rects = components.map(c => bodyRect(c));
+  const shadows = rects.map(o => ({ x: o.x, y: o.y - SP, w: o.w, h: o.h + 2 * SP }));
   const tags = [];
   const prevIndices = opts.prevIndices;
   const T = opts.text || BOARD_TEXT;
   const HYSTERESIS_MARGIN = 2.0;
   const avoid = opts.avoid || [], B = opts.bounds;
 
-  for (const c of components) {
+  // Labels that fit inside their part are fixed first; tags outside must stay off their text
+  // (a tag drawn across a neighbour's "100uF" made both unreadable).
+  const fits = components.map(c => {
     const title = partTitle(c);
     const sub = title && title.toLowerCase() !== String(c.id).toLowerCase() ? c.id : null;
-    const fit = insideLabel(c, title, sub, T);
+    return insideLabel(c, title, sub, T);
+  });
+  const inTexts = fits.filter(Boolean).map(f => ({ x: f.cx - f.w / 2, y: f.y0, w: f.w, h: f.h }));
+
+  for (let cIdx = 0; cIdx < components.length; cIdx++) {
+    const c = components[cIdx];
+    const title = partTitle(c);
+    const sub = title && title.toLowerCase() !== String(c.id).toLowerCase() ? c.id : null;
+    const fit = fits[cIdx];
     if (fit) { res[c.id] = fit; continue; }
 
     const fs = T.tag, text = title || c.id;
     const w = (sub ? textWidth(`${c.id} `, fs) : 0) + textWidth(text, fs) + 6, h = fs + 5;
-    const b = bodyRect(c), cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+    const b = rects[cIdx], cx = b.x + b.w / 2, cy = b.y + b.h / 2;
     const cands = [];
     for (const g of [SP * .45, SP * 1.1]) {
       cands.push([cx - w / 2, b.y - g - h], [cx - w / 2, b.y + b.h + g], [b.x + b.w + g, cy - h / 2], [b.x - g - w, cy - h / 2],
         [b.x + b.w + g * .5, b.y - g - h], [b.x - g * .5 - w, b.y - g - h], [b.x + b.w + g * .5, b.y + b.h + g], [b.x - g * .5 - w, b.y + b.h + g]);
+    }
+    // Edge-aligned below/above (left edges or right edges flush): a tag much wider than a small part
+    // then runs one way instead of sticking out on both sides under the neighbours. Appended after
+    // the centred ones so the remembered candidate indices stay valid.
+    for (const g of [SP * .45, SP * 1.1]) {
+      cands.push([b.x, b.y + b.h + g], [b.x + b.w - w, b.y + b.h + g], [b.x, b.y - g - h], [b.x + b.w - w, b.y - g - h]);
     }
 
     let best = null;
@@ -341,17 +374,25 @@ export function layoutPartLabels(components, opts = {}) {
     cands.forEach(([x, y], i) => {
       const r = { x, y, w, h };
       const tx = r.x + r.w / 2, ty = r.y + r.h / 2;
-      const ax = Math.min(Math.max(tx, b.x), b.x + b.w), ay = Math.min(Math.max(ty, b.y), b.y + b.h);
+      // the part's middle is under/over the tag: drop straight down from it
+      const ax = cx >= r.x && cx <= r.x + r.w ? cx : Math.min(Math.max(tx, b.x), b.x + b.w);
+      const ay = Math.min(Math.max(ty, b.y), b.y + b.h);
       const lx = Math.min(Math.max(ax, r.x), r.x + r.w), ly = Math.min(Math.max(ay, r.y), r.y + r.h);
 
       let score = i * 0.01; // on a tie, the earlier (closer) spot
-      for (const o of rects) {
+      for (let oi = 0; oi < rects.length; oi++) {
+        const o = rects[oi];
         score += overlap(r, o);
-        if (o !== b && segmentIntersectsRect(ax, ay, lx, ly, o.x, o.y, o.w, o.h)) {
-          score += 500;
+        if (oi !== cIdx) {
+          // a tag one row above/below another part reads as that part's tag: small "shadow" penalty
+          score += 0.5 * overlap(r, shadows[oi]);
+          if (segmentIntersectsRect(ax, ay, lx, ly, o.x, o.y, o.w, o.h)) {
+            score += 500;
+          }
         }
       }
       for (const t of tags) score += 2 * overlap(r, t);
+      for (const t of inTexts) score += 4 * overlap(r, t);
       for (const a of avoid) score += 3 * overlap(r, a);
       if (B && (x < B.x || y < B.y || x + w > B.x + B.w || y + h > B.y + B.h)) score += 1e6;
 
@@ -413,15 +454,25 @@ export function edgeArrowPath(x, y, w, h, e, size = SP) {
   return `M${sx} ${sy}L${tx} ${ty}M${bx + px} ${by + py}L${tx} ${ty}L${bx - px} ${by - py}`;
 }
 
-// Resistor body between the two pins with its colour rings (the last one, the tolerance, at the
-// second pin's end, set off by a gap). Only for pins in one row or column at least 2 holes apart.
-function resistorBodySVG(c, rings) {
+// Where a resistor's colour-ring body is drawn (null: no rings): pins in one row or column at
+// least 2 holes apart. flat = lying in a row; top = the body's upper edge in px.
+function ringBand(c) {
+  if (!partRings(c)) return null;
   const [a, b] = c.pins;
-  if (a.col !== b.col && a.row !== b.row) return '';
+  if (a.col !== b.col && a.row !== b.row) return null;
   const dist = Math.abs(b.col - a.col) + Math.abs(b.row - a.row);
-  if (dist < 2) return '';
+  if (dist < 2) return null;
   const L = dist * SP - 2 * (SP * .22 + 2.5), T = SP * .42;
   const cx = (a.col + b.col + 1) * SP / 2, cy = (a.row + b.row + 1) * SP / 2;
+  return { a, b, L, T, cx, cy, len: L, flat: a.row === b.row, top: cy - T / 2 };
+}
+
+// Resistor body between the two pins with its colour rings (the last one, the tolerance, at the
+// second pin's end, set off by a gap).
+function resistorBodySVG(c, rings) {
+  const band = ringBand(c);
+  if (!band) return '';
+  const { a, b, L, T, cx, cy } = band;
   const ang = Math.atan2(b.row - a.row, b.col - a.col) * 180 / Math.PI;
   const five = rings.length === 5;
   const u0 = -L / 2 + T * .6, u1 = L / 2 - T * .6;
@@ -445,6 +496,7 @@ function resistorBodySVG(c, rings) {
 // opts.mirrorPhoto: the solder-side view (the part's box is mirrored, the photo with it);
 // opts.text: BOARD_TEXT (default) or EXPORT_TEXT;
 // opts.mark === false: no stand-in marking (the export/print)
+export const SELECT_COLOR = '#d08a3e'; // = --acc
 export const STANDIN_COLOR = '#d29922'; // = --org
 export function renderCompSVG(c, isSelected = false, activePin = null, photo = null, label = null, opts = {}) {
   const T = opts.text || BOARD_TEXT;
@@ -463,7 +515,7 @@ export function renderCompSVG(c, isSelected = false, activePin = null, photo = n
   let out = `<g class="pcb-comp ${isSelected === true ? 'component-selected' : ''}" data-id="${escXml(c.id)}" style="--comp-color: ${mainColor}; --anim-delay: ${animDelay}; --anim-dur: ${animDur}; opacity: ${isGhost ? ghostOp : 1}">`;
 
   // 1. Draw Component Base (balanced shine-through, solid rim)
-  const sw = isSelected ? 3.1 : 1.9; // Balanced selecion thickness
+  const sw = isSelected === true ? 2 : 1.9; // selected: a plain 2px copper outline, no glow
   const rimOp = isSelected ? 1.0 : 0.8;
   const tintOp = isSelected ? 0.2 : 0.08;
 
@@ -475,7 +527,7 @@ export function renderCompSVG(c, isSelected = false, activePin = null, photo = n
   const pic = photo ? photoSVG(c, photo) : '';
   if (pic) out += `<g opacity="${opts.photoOpacity ?? 0.3}"${opts.mirrorPhoto ? ` transform="translate(${(2 * c.ox + c.w) * SP} 0) scale(-1 1)"` : ''}>${pic}</g>`;
   // Rim: Drawn with fill="none" to ensure uniform wire visibility through the stroke
-  out += `<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="4" fill="none" class="pcb-comp-rim" stroke="${mainColor}" stroke-width="${sw}" stroke-opacity="${rimOp}"/>`;
+  out += `<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="4" fill="none" class="pcb-comp-rim" stroke="${isSelected === true && !mono ? SELECT_COLOR : mainColor}" stroke-width="${sw}" stroke-opacity="${rimOp}"/>`;
   // subtle tint overlay (entire area)
   if (!pic && !mono) out += `<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="4" fill="${mainColor}" opacity="${tintOp}" style="pointer-events:none"/>`;
   // a resistor shows its colour code: the body between its two pins with the rings on it
@@ -504,8 +556,9 @@ export function renderCompSVG(c, isSelected = false, activePin = null, photo = n
       out += `<circle cx="${px}" cy="${py}" r="${SP * .38}" fill="${pinColor}" opacity="0.15" style="pointer-events:none"/>`;
     }
     // Centered pin design: Label inside the colored pad (always same size)
-    out += `<circle cx="${px}" cy="${py}" r="${SP * .22}" fill="${pinColor}"${mono ? ' stroke="#000" stroke-width="0.9"' : ''} class="${isActive ? 'active-pin' : ''}" style="${isActive ? `--active-color: ${pinColor}` : ''}"/>`;
-    labelsOut += `<text x="${px}" y="${py}" dy=".35em" ${pinText} font-size="${String(p.lbl ?? '').length > 3 ? T.pinLong : T.pin}" ${pinTextEnd}>${escXml(p.lbl)}</text>`;
+    const pinDim = opts.activeNets?.length && !opts.activeNets.includes(p.net);
+    out += `<circle cx="${px}" cy="${py}" r="${SP * .22}" fill="${pinColor}"${pinDim ? ` opacity="${DIM_OPACITY}"` : ''}${mono ? ' stroke="#000" stroke-width="0.9"' : ''} class="${isActive ? 'active-pin' : ''}" style="${isActive ? `--active-color: ${pinColor}` : ''}"/>`;
+    labelsOut += `<text x="${px}" y="${py}" dy=".35em"${pinDim ? ` opacity="${DIM_OPACITY}"` : ''} ${pinText} font-size="${String(p.lbl ?? '').length > 3 ? T.pinLong : T.pin}" ${pinTextEnd}>${escXml(p.lbl)}</text>`;
   });
 
   // 3. Part label: what the part is (value, else name) large, its id small; outside on a
@@ -984,16 +1037,34 @@ export function generateCombinedSVG(components, wires = [], options = {}) {
   // Extract inner content from both SVGs
   const getInner = (s) => s.replace(/<svg[^>]*>/, '').replace(/<\/svg>/, '');
 
-  // Get dimensions from one of them
-  const match = topSvg.match(/width="(\d+)" height="(\d+)"/);
-  if (!match) return '';
-  const [_, W_str, H_str] = match;
-  const W = parseInt(W_str);
-  const H = parseInt(H_str);
+  // Get dimensions from both views (take max to prevent clipping if mirrored labels differ)
+  const topMatch = topSvg.match(/width="(\d+)" height="(\d+)"/);
+  const bottomMatch = bottomSvg.match(/width="(\d+)" height="(\d+)"/);
+  if (!topMatch && !bottomMatch) return '';
+  const topW = topMatch ? parseInt(topMatch[1]) : 0;
+  const topH = topMatch ? parseInt(topMatch[2]) : 0;
+  const bottomW = bottomMatch ? parseInt(bottomMatch[1]) : 0;
+  const bottomH = bottomMatch ? parseInt(bottomMatch[2]) : 0;
+  const W = Math.max(topW, bottomW);
+  const H = Math.max(topH, bottomH);
 
   const gap = 30;
-  const totalW = W * 2 + gap;
-  const totalH = H + 60; // Extra room for labels
+  // stack: 'vertical' puts the solder side below the top side; 'auto' stacks vertically when side-by-side overflows portrait page width
+  let vertical = options.stack === 'vertical';
+  if (!vertical && options.stack === 'auto') {
+    const k = options.scale || 1;
+    const sideBySideW = ((W * 2 + gap) / SP * 2.54) * k;
+    const stackedW = (W / SP * 2.54) * k;
+    const stackedH = ((H * 2 + 105) / SP * 2.54) * k;
+    // Portrait printable width ~186 mm (A4 210 - 24 mm margins); height ~245 mm (Letter 279.4 - 24 - 10 mm header)
+    const PAGE_W = 186, PAGE_H = 245;
+    if (sideBySideW > PAGE_W && (stackedH <= PAGE_H || stackedW <= PAGE_W)) {
+      vertical = true;
+    }
+  }
+  const totalW = vertical ? W : W * 2 + gap;
+  const totalH = vertical ? H * 2 + 105 : H + 60; // Extra room for labels + 15px bottom margin
+  const bottomPos = vertical ? `0, ${45 + H + 45}` : `${W + gap}, 45`;
 
   const commonStyles = `
     <defs>
@@ -1012,7 +1083,7 @@ export function generateCombinedSVG(components, wires = [], options = {}) {
       ${getInner(topSvg)}
     </g>
  
-    <g transform="translate(${W + gap}, 45)">
+    <g transform="translate(${bottomPos})">
       <text x="${W / 2}" y="-15" fill="#fff" font-family="Outfit, sans-serif" font-weight="800" font-size="22" text-anchor="middle">BOTTOM VIEW</text>
       ${getInner(bottomSvg)}
     </g>
@@ -1074,3 +1145,26 @@ export function realSizeSVG(svg) {
   return svg.replace(/<svg([^>]*?)width="([\d.]+)"([^>]*?)height="([\d.]+)"/, (m, a, w, b, h) =>
     `<svg${a}width="${(w / SP * 2.54).toFixed(2)}mm"${b}height="${(h / SP * 2.54).toFixed(2)}mm"`);
 }
+
+// The print page (pure, so it can be checked without a browser). `svg` is the light-themed export.
+export function printPageHTML(svg, title, mode, pct = 200, date = new Date().toLocaleDateString()) {
+    const scaled = mode === 'actual' ? realSizeSVG(svg) : mode === 'custom' ? scaledSVG(svg, pct / 100) : svg;
+    const note = mode === 'actual' ? ' · 1:1, 2.54 mm pitch' : mode === 'custom' ? ` · ${pct} %, ${(2.54 * pct / 100).toFixed(2)} mm pitch` : ' · fit to page';
+    const fill = mode === 'fill';
+    // fill: sheet fits printable area (page height minus both 12 mm margins, 10 mm header, and 2 mm buffer)
+    return `<!doctype html><html><head><title>boardroute</title><style>
+            @page { margin: 12mm; }
+            html, body { margin: 0; }
+            body { font: 11px system-ui, sans-serif; color: #333; }
+            header { display: flex; justify-content: space-between; margin-bottom: 6mm; height: 4mm; }
+            .sheet { ${fill ? 'width: 100%; height: calc(100vh - 24mm - 10mm - 2mm); overflow: hidden;' : ''} }
+            .sheet svg { display: block; ${fill ? 'width: 100%; height: 100%;' : ''} }
+        </style></head><body><header><span>${title}</span><span>boardroute.com · ${date}${note}</span></header><div class="sheet">${scaled}</div></body></html>`;
+}
+
+// svg width/height (px at 28 px per hole) -> mm at factor x actual size
+function scaledSVG(svg, factor) {
+    return svg.replace(/<svg([^>]*?)width="([\d.]+)"([^>]*?)height="([\d.]+)"/, (m, a, w, b, h) =>
+        `<svg${a}width="${(w / SP * 2.54 * factor).toFixed(2)}mm"${b}height="${(h / SP * 2.54 * factor).toFixed(2)}mm"`);
+}
+

@@ -67,6 +67,16 @@ The older format ("parts" as a list of {id, part, value} and "nets" as named pin
 - A placed and wired board, as small as the search finds, with jumper wires only where the circuit cannot be built on one layer.
 - Top and solder side views, a 1:1 printout (also scaled or fit to a page), a share link, and the part list.
 
+## Markdown
+
+Every public page of boardroute.com is also available as Markdown: the same path with `.md` appended (the trailing slash goes), or the page's own URL with the header `Accept: text/markdown`. The `.md` URL is the reliable one.
+
+- [Home](https://boardroute.com/index.md)
+- [How it works](https://boardroute.com/how-it-works.md): hub with all articles, each at https://boardroute.com/how-it-works/<slug>.md (e.g. [for AI assistants](https://boardroute.com/how-it-works/for-ai-assistants.md), [FAQ](https://boardroute.com/how-it-works/faq.md))
+- [Parts index](https://boardroute.com/parts.md): each part at https://boardroute.com/parts/<slug>.md
+- [parts.txt](https://boardroute.com/parts.txt): every part and pin name as plain text
+- [Sitemap](https://boardroute.com/sitemap.xml)
+
 ## More
 
 - [Your AI designs the circuit, boardroute lays it out](https://boardroute.com/how-it-works/ai-designs-boardroute-lays-out/): the workflow for people

@@ -27,6 +27,10 @@ import { useBoardView } from './hooks/useBoardView.js';
 import { normalizeBoardView, photoTurn } from './engine/render-utils.js';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { MOBILE_MQ, isMobile } from './mobile.js';
+import { exampleLayout } from './example-layout.js';
+
+// the finished example a first visit opens with (an id in public/examples.json)
+const FIRST_VISIT_EXAMPLE = 'esp32-io-panel';
 
 // localStorage write that never throws; null/undefined removes the key
 function persist(key, value) {
@@ -37,10 +41,10 @@ function persist(key, value) {
 
 const CONFIRM_CLOSED = { isOpen: false, type: null, targetId: null };
 const CONFIRM_TEXT = {
-  pin: ['Disconnect Pin', id => `Are you sure you want to disconnect ${id}?`],
-  comp: ['Delete Component', id => `Are you sure you want to delete ${id}?`],
-  net: ['Delete Net', id => `Are you sure you want to clear wires for net ${id}?`],
-  reset: ['Reset Workspace', () => 'Clear all components and wires?'],
+  pin: id => ({ title: `Disconnect ${id}?`, message: 'The pin leaves its net and the wires are routed again.', action: 'Disconnect pin' }),
+  comp: id => ({ title: `Delete ${id}?`, message: 'The part and its wires are removed from the board.', action: 'Delete part' }),
+  net: id => ({ title: `Clear the wires of ${id}?`, message: 'The net stays, only its wires are removed.', action: 'Clear wires' }),
+  reset: () => ({ title: 'Reset the board?', message: 'Every part and wire is removed and the starter circuit is loaded.', action: 'Reset board' }),
 };
 
 // first free id of the form <prefix><n>, counting up from `start`; ids that still hold a
@@ -168,6 +172,8 @@ const [board, setBoard] = useState(() => {
   const [hoveredNet, setHoveredNet] = useState(null);
   const [bestSnapshot, setBestSnapshot] = useState(null);
   const [notice, setNotice] = useState(null);
+  // a finished layout was loaded (share link, saved circuit): nothing to coach
+  const [quietHints, setQuietHints] = useState(false);
   const [isExportOpen, setIsExportOpen] = useState(false);
   // Optional account (cloud.js): who is signed in, and which saved circuit the board came from
   // (Save overwrites that one; loading anything else forgets it)
@@ -377,6 +383,7 @@ const [board, setBoard] = useState(() => {
   const runLayout = useCallback(async (refine, text) => {
     const defs = await parseCircuit(text);
     if (!defs) return false;
+    setQuietHints(false);
     setWorkflowStep(refine ? 3 : 2);
     setNotice(null);
     setResultCard(null);
@@ -464,7 +471,12 @@ const [board, setBoard] = useState(() => {
     saveHistory();
   }, [engine, saveHistory]);
 
-  const handleClearWires = useCallback(() => { engine.setState({ wires: [] }); saveHistory(); }, [engine, saveHistory]);
+  const handleClearWires = useCallback(() => {
+    engine.setState({ wires: [] });
+    setQuietHints(false);
+    setWorkflowStep(prev => (prev > 1 ? 1 : prev)); // no wires: Wire is the next step again
+    saveHistory();
+  }, [engine, saveHistory]);
   const handleMoveComp = useCallback((id, ox, oy) => engine.moveComponent(id, ox, oy), [engine]);
   const handleRotateComp = useCallback((id) => { engine.rotateComponent(id); saveHistory(); }, [engine, saveHistory]);
   const handleSetBands = useCallback((id, n) => { engine.setBands(id, n); saveHistory(); }, [engine, saveHistory]);
@@ -785,6 +797,7 @@ const [board, setBoard] = useState(() => {
     setNotice(null);
     setExampleTitle(title);
     setCloudCurrent(current);
+    setQuietHints(step >= 2);
     setWorkflowStep(step); setSnapCounter(c => c + 1); saveHistory(current);
   }, [saveHistory]);
 
@@ -805,7 +818,8 @@ const [board, setBoard] = useState(() => {
   }, [examplesOpen, engine, handleLoadTemplate]);
 
   // First visit: offer the examples. /?example=<id> (links from the explainer pages) loads one directly.
-  const [firstVisit] = useState(() => !localStorage.getItem('pcb_board_state'));
+  // An empty saved board with no circuit text counts too: nothing of the user's would be replaced.
+  const [firstVisit] = useState(() => !board.components.length && !jsonInput.trim());
   const [examplesError, setExamplesError] = useState(false);
   useEffect(() => {
     fetch('/examples.json').then(r => r.json()).then(setExamples)
@@ -942,16 +956,30 @@ const [board, setBoard] = useState(() => {
   useEffect(() => {
     if (shareState === 'pending' || examplesStarted.current || (!examples.length && !examplesError)) return;
     examplesStarted.current = true;
-    if (shareState === 'done') return;
+    // Opened with a share/circuit link: never put the examples over its result or its error notice.
+    if (shareState !== 'none') {
+      if (shareState === 'failed' && firstVisit && !engine.components.length) handleLoadTemplate();
+      return;
+    }
     const wanted = new URLSearchParams(window.location.search).get('example');
     const ex = wanted && examples.find(e => e.id === wanted);
     if (ex) {
       loadExample(ex);
       window.history.replaceState(null, '', window.location.pathname);
     } else if (firstVisit) {
-      if (examples.length) setExamplesOpen('first'); else handleLoadTemplate();
+      // First impression (also embedded in other sites, and what a crawler renders): a finished
+      // board, wired and compact, not an empty one behind a dialog. Examples stays one click away.
+      const showcase = examples.find(e => e.id === FIRST_VISIT_EXAMPLE);
+      const layout = exampleLayout(showcase);
+      if (layout) {
+        setPictures({});
+        setJsonInput(JSON.stringify(showcase.circuit, null, 2));
+        engine.setState(layout);
+        boardLoaded(3, { title: showcase.title });
+      } else if (examples.length) setExamplesOpen('first');
+      else handleLoadTemplate();
     }
-  }, [examples, examplesError, firstVisit, loadExample, handleLoadTemplate, shareState]);
+  }, [examples, examplesError, firstVisit, loadExample, handleLoadTemplate, shareState, engine, boardLoaded, setPictures]);
 
   const netsMap = useMemo(() => {
     void board.tick; // mergeNets / pin edits change pins in place
@@ -978,7 +1006,7 @@ const [board, setBoard] = useState(() => {
   return (
     <div className="app-main" style={{ '--lsb-width': `${lsbWidth}px`, '--rsb-width': `${rsbWidth}px` }}>
       <Topbar
-        workflowStep={workflowStep} onStepClick={handleStepClick} onUndo={handleUndo} onRedo={handleRedo}
+        workflowStep={workflowStep} hasWires={board.wires.length > 0} quietHints={quietHints || !!notice} onStepClick={handleStepClick} onUndo={handleUndo} onRedo={handleRedo}
         onClearWires={handleClearWires} onReset={handleReset} onRouteOnly={handleRouteOnly} onExportSVG={() => setIsExportOpen(true)}
         onShareLink={handleShareLink} hasLayout={board.components.length > 0}
         account={account} onAccount={() => setIsAccountOpen(true)}
@@ -1087,7 +1115,7 @@ const [board, setBoard] = useState(() => {
       </div>
       {/* phone: Parts slides in from the left, Inspector from the right (edge handle or swipe) */}
       <button className={`mobile-edge left ${mobileDrawer ? 'hide' : ''}`} onClick={() => setMobileDrawer('parts')} aria-label="Open parts">
-        <ChevronRight size={14} /><span>Parts{board.components.length ? ` · ${board.components.length}` : ''}</span>
+        <ChevronRight size={14} /><span>Parts{board.components.length ? ` ${board.components.length}` : ''}</span>
       </button>
       <button className={`mobile-edge right ${mobileDrawer ? 'hide' : ''}`} onClick={() => setMobileDrawer('inspector')} aria-label="Open inspector">
         <span>Inspector</span><ChevronLeft size={14} />
@@ -1101,8 +1129,7 @@ const [board, setBoard] = useState(() => {
       <PromptOverlay isOpen={isPromptOpen} onClose={() => setIsPromptOpen(false)} />
       <ConfirmOverlay
         isOpen={confirmData.isOpen}
-        title={CONFIRM_TEXT[confirmData.type]?.[0] ?? 'Confirm Action'}
-        message={CONFIRM_TEXT[confirmData.type]?.[1](confirmData.targetId) ?? 'Proceed?'}
+        {...(CONFIRM_TEXT[confirmData.type]?.(confirmData.targetId) ?? {})}
         onConfirm={handleConfirmDelete} onCancel={() => setConfirmData(CONFIRM_CLOSED)}
       />
       <AccountOverlay isOpen={isAccountOpen} onClose={() => setIsAccountOpen(false)} account={account} setAccount={setAccount}
@@ -1115,23 +1142,23 @@ const [board, setBoard] = useState(() => {
         .app-main { display: flex; flex-direction: column; height: 100vh; width: 100vw; overflow: hidden; background: var(--bg0); }
         #layout { display: flex; flex: 1; overflow: hidden; min-height: 0; }
         #ca-col { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; position: relative; overflow: hidden; }
-        #ca { flex: 1; position: relative; background: #050706; overflow: hidden; border-radius: 4px; margin: 4px; box-shadow: inset 0 0 40px rgba(0,0,0,0.8); min-height: 0; }
+        #ca { flex: 1; position: relative; background: var(--bg0); overflow: hidden; border-radius: 4px; margin: 4px; box-shadow: inset 0 0 40px rgba(0,0,0,0.8); min-height: 0; }
         .resizer { width: 4px; cursor: col-resize; position: relative; z-index: 20; transition: background 0.2s; display: flex; justify-content: center; flex-shrink: 0; }
         .resizer::after { content: ''; width: 1px; height: 100%; background: var(--border); transition: background 0.2s; }
         .resizer:hover::after, .resizer.active::after { background: var(--blu-bright); width: 2px; }
         .resizer.l { margin-right: -2px; margin-left: -2px; }
         .resizer.r { margin-left: -2px; margin-right: -2px; }
         .notice-banner { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 50; width: min(640px, calc(100% - 32px)); display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 8px; background: var(--glass-bg); backdrop-filter: blur(12px); border: 1px solid var(--border); box-shadow: 0 8px 32px rgba(0,0,0,0.45); }
-        .notice-banner.error { border-color: #f85149; }
-        .notice-banner.warn { border-color: #d29922; }
+        .notice-banner.error { border-color: var(--red); }
+        .notice-banner.warn { border-color: var(--org); }
         .notice-banner.info { border-color: var(--blu-bright); }
         .notice-banner.info .notice-title { color: var(--blu-bright); }
         .notice-body { flex: 1; min-width: 0; }
         .notice-title { font-weight: 600; margin-bottom: 4px; }
-        .notice-banner.error .notice-title { color: #ff7b72; }
-        .notice-banner.warn .notice-title { color: #e3b341; }
-        .notice-text { font-size: 12px; line-height: 1.5; color: var(--txt1); white-space: pre-line; }
-        .notice-close { background: none; border: none; color: inherit; font-size: 18px; line-height: 1; cursor: pointer; opacity: 0.7; }
+        .notice-banner.error .notice-title { color: var(--red); }
+        .notice-banner.warn .notice-title { color: var(--org); }
+        .notice-text { font-size: var(--fs-12); line-height: 1.5; color: var(--txt1); white-space: pre-line; }
+        .notice-close { background: none; border: none; color: inherit; font-size: var(--fs-18); line-height: 1; cursor: pointer; opacity: 0.7; }
         .notice-close:hover { opacity: 1; }
 
         .mobile-drawer-backdrop, .mobile-edge { display: none; }
@@ -1168,19 +1195,20 @@ const [board, setBoard] = useState(() => {
           .mobile-edge {
             position: fixed; top: 50%; z-index: 130;
             display: flex; align-items: center; justify-content: center; gap: 4px;
-            height: 96px; width: 24px; padding: 0;
+            height: 96px; width: 26px; padding: 0;
             background: var(--bg2); border: 1px solid var(--border2); color: var(--txt1);
-            font-family: 'Outfit', sans-serif; font-size: 11px; font-weight: 700; letter-spacing: .04em;
+ font-size: var(--fs-11); font-weight: 600;
             writing-mode: vertical-rl; cursor: pointer;
             transform: translateY(-50%); transition: opacity .2s;
             box-shadow: 0 4px 16px rgba(0,0,0,.45);
           }
-          .mobile-edge.left { left: 0; border-left: 0; border-radius: 0 10px 10px 0; }
-          .mobile-edge.right { right: 0; border-right: 0; border-radius: 10px 0 0 10px; }
-          .mobile-edge.left span { transform: rotate(180deg); }
+          .mobile-edge.left { left: env(safe-area-inset-left, 0px); border-left: 0; border-radius: 0 10px 10px 0; }
+          .mobile-edge.right { right: env(safe-area-inset-right, 0px); border-right: 0; border-radius: 10px 0 0 10px; }
+          /* both tabs read bottom to top */
+          .mobile-edge span { transform: rotate(180deg); }
           .mobile-edge.hide { opacity: 0; pointer-events: none; }
-          /* 40 px wide hit area, the tab itself stays slim */
-          .mobile-edge::before { content: ''; position: absolute; top: 0; bottom: 0; width: 40px; }
+          /* 44 px wide hit area, the tab itself stays slim */
+          .mobile-edge::before { content: ''; position: absolute; top: 0; bottom: 0; width: 44px; }
           .mobile-edge.left::before { left: 0; }
           .mobile-edge.right::before { right: 0; }
 

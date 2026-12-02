@@ -1,4 +1,4 @@
-# Links from AI assistants
+# Open an AI-designed circuit as a perfboard layout
 
 **In short**
 

@@ -952,6 +952,11 @@ const [board, setBoard] = useState(() => {
     return () => window.removeEventListener('hashchange', onHash);
   }, [loadShare, loadCircuitLink, engine]);
 
+  // First-visit strip above the board: same visit that gets the showcase board, until dismissed once.
+  const [introDismissed, setIntroDismissed] = useState(() => { try { return !!localStorage.getItem('pcb_intro_dismissed'); } catch { return false; } });
+  const dismissIntro = () => { setIntroDismissed(true); persist('pcb_intro_dismissed', '1'); };
+  const introOpen = firstVisit && !introDismissed && shareState === 'none' && !new URLSearchParams(window.location.search).get('example');
+
   const examplesStarted = useRef(false);
   useEffect(() => {
     if (shareState === 'pending' || examplesStarted.current || (!examples.length && !examplesError)) return;
@@ -1042,6 +1047,19 @@ const [board, setBoard] = useState(() => {
         />
         <div className="resizer l" onMouseDown={(e) => { e.preventDefault(); setResizing('l'); }}></div>
         <div id="ca-col">
+          {introOpen && (
+            <section className="intro-strip" aria-label="What boardroute does">
+              <div className="intro-text">
+                <strong>Turn any circuit into a perfboard layout<span className="intro-long">, automatically.</span><span className="intro-short">.</span></strong>
+                <span className="intro-sub"> Free, in your browser, no signup.</span>
+              </div>
+              <div className="intro-actions">
+                <button className="ui-btn ui-btn-sm ui-btn-primary" onClick={() => setIsPromptOpen(true)}>Use your own circuit</button>
+                <button className="ui-btn ui-btn-sm ui-btn-secondary" onClick={() => setExamplesOpen('browse')}>Examples</button>
+              </div>
+              <button className="intro-close" onClick={dismissIntro} aria-label="Dismiss">×</button>
+            </section>
+          )}
           {notice && (
             <div className={`notice-banner ${notice.kind}`} role="alert">
               <div className="notice-body">
@@ -1161,9 +1179,24 @@ const [board, setBoard] = useState(() => {
         .notice-close { background: none; border: none; color: inherit; font-size: var(--fs-18); line-height: 1; cursor: pointer; opacity: 0.7; }
         .notice-close:hover { opacity: 1; }
 
+        .intro-strip { flex-shrink: 0; display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap; margin: 4px 4px 0; padding: 8px 8px 8px 14px; border-radius: 8px; background: var(--bg2); border: 1px solid var(--border2); }
+        .intro-text { flex: 1 1 320px; min-width: 0; font-size: var(--fs-13); color: var(--txt1); line-height: 1.4; }
+        .intro-text strong { color: var(--txt0); font-weight: 600; font-size: var(--fs-15); }
+        .intro-short { display: none; }
+        .intro-actions { display: flex; gap: 8px; flex-shrink: 0; }
+        .intro-close { background: none; border: none; color: var(--txt1); font-size: var(--fs-18); line-height: 1; cursor: pointer; padding: 4px 8px; border-radius: 6px; }
+        .intro-close:hover { color: var(--txt0); background: var(--bg4); }
         .mobile-drawer-backdrop, .mobile-edge { display: none; }
 
         @media ${MOBILE_MQ} {
+          .intro-strip { margin: 0; border-radius: 0; border-width: 0 0 1px; padding: 6px 4px 6px 10px; flex-wrap: nowrap; gap: 8px; }
+          .intro-text { flex: 1 1 0; font-size: var(--fs-12); }
+          .intro-text strong { font-size: var(--fs-13); }
+          .intro-sub, .intro-long { display: none; }
+          .intro-short { display: inline; }
+          .intro-actions .ui-btn-sm:last-child { display: none; }
+          .intro-actions .ui-btn-sm { min-height: 36px; padding: 0 10px; font-size: var(--fs-12); }
+          .intro-close { min-width: 40px; min-height: 40px; }
           .app-main {
             height: 100dvh;
             width: 100vw;

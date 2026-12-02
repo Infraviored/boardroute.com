@@ -1,8 +1,32 @@
-# Frequently asked questions
+# Perfboard autorouter FAQ: jumpers, layers, parts
+
+## Using boardroute
 
 ### What does boardroute actually do?
 
 You describe your circuit: the parts, the position of each part's pins, and which pins are connected (the nets). boardroute places the parts on a perfboard grid, routes every connection as a wire that doesn't cross any other, and keeps shrinking the board until it can't find a smaller layout. → [Overview](01-perfboard-layout-explained.md)
+
+### What's the difference between Wire and Compact?
+
+**Wire** starts from scratch: a fresh placement, rearranged only until every connection is wired. **Compact** shrinks the board starting from what's on it now, including any changes you made by hand.
+
+### How long does a layout take?
+
+Usually a few seconds for small circuits and up to a minute for large ones. The search stops by itself when it stops finding smaller layouts. You can stop it at any time with **Apply Current Best**.
+
+### Why do I get a different layout each time I press Wire?
+
+The search is randomised. Each run explores differently and can end at a different, equally good or slightly larger, layout. If you want to try for a smaller board, press **Compact** to keep searching from the current result, or **Wire** and then **Compact** for a fresh attempt.
+
+### Can I move parts by hand?
+
+Yes. Drag a part, rotate it, and then press **Compact**. The search starts from your arrangement, repairs any wires your change broke, and tries to shrink around it.
+
+### Does it work for stripboard (Veroboard)?
+
+No. boardroute lays out perfboard only: separate pads, connected only where you put wire or solder. Stripboard has copper strips that connect whole rows of holes, which makes layout a different puzzle that boardroute does not solve. → [Perfboard, stripboard or breadboard?](08-perfboard-vs-stripboard-vs-breadboard.md)
+
+## Wires, jumpers and results
 
 ### Why does it say my circuit "cannot be built on one layer"?
 
@@ -24,21 +48,15 @@ The search found no layout where every wire fits, even with jumper wires. This i
 
 Yes, by default. On a perfboard the wiring is on the solder side, so a part body is no obstacle, only its legs are. If a part can't be routed under, add `"routeUnder": false` to it in the circuit description, and its whole outline will be kept clear.
 
-### Why do I get a different layout each time I press Wire?
+### Why does boardroute prefer long straight wires?
 
-The search is randomised. Each run explores differently and can end at a different, equally good or slightly larger, layout. If you want to try for a smaller board, press **Compact** to keep searching from the current result, or **Wire** and then **Compact** for a fresh attempt.
-
-### How long does a layout take?
-
-Usually a few seconds for small circuits and up to a minute for large ones. The search stops by itself when it stops finding smaller layouts. You can stop it at any time with **Apply Current Best**.
+Every bend costs the router a little extra, so among equally short paths it picks the one with the fewest bends. Straight runs are easier to build with bare wire and easier to check against the screen.
 
 ### Is the result optimal?
 
 Sometimes provably, often not. boardroute knows a hard lower bound: the part bodies can't overlap, so the board must have room to pack all of them, each turned one way or the other. An exact packing search finds the smallest box where that is possible (a circuit that needs a crossing also gets room for one jumper wire). When a layout reaches that bound, the result card says **Perfect** and the search stops, because nothing smaller exists. That happens with boards dominated by big parts, like a relay driver. Otherwise the card shows the bound next to the result. The bound ignores the wires, so for wire-heavy circuits the true minimum can be well above it: for the 555 blinker the bound is 40 holes, the best layout we know uses 56, and nobody knows the real minimum. Finding the provably smallest layout in general is far too expensive for circuits of real size; in our benchmark a typical run ends within a few percent of the best layout ever found for that circuit. → [How we measure progress](05-measuring-progress.md)
 
-### Can I move parts by hand?
-
-Yes. Drag a part, rotate it, and then press **Compact**. The search starts from your arrangement, repairs any wires your change broke, and tries to shrink around it.
+## Parts, privacy and accounts
 
 ### Where do the parts in the Library come from?
 
@@ -51,15 +69,3 @@ Not unless you want it to. boardroute runs entirely in your browser: the layout 
 ### Do I need an account?
 
 No. Everything works without one, and a share link carries the board inside the link itself. An account only adds saving circuits on boardroute.com and short links to them.
-
-### Does it work for stripboard (Veroboard)?
-
-Not yet. Stripboard has copper strips that connect whole rows of holes, which turns layout into a different puzzle. boardroute currently models perfboard: separate pads, connected only where you put wire or solder.
-
-### Why does boardroute prefer long straight wires?
-
-Every bend costs the router a little extra, so among equally short paths it picks the one with the fewest bends. Straight runs are easier to build with bare wire and easier to check against the screen.
-
-### What's the difference between Wire and Compact?
-
-**Wire** starts from scratch: a fresh placement, rearranged only until every connection is wired. **Compact** shrinks the board starting from what's on it now, including any changes you made by hand.

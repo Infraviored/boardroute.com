@@ -1,4 +1,4 @@
-# From circuit to perfboard: how boardroute finds a compact layout
+# How to Plan a Perfboard Layout: Rules, Wiring, Jumpers
 
 **In short**
 
@@ -20,6 +20,18 @@ That gives a small set of rules:
 4. **Parts can go anywhere and turn in 90° steps.** They just can't overlap, and on top a part takes up its whole housing, not just its legs: a relay covers about 8 × 6 holes with five legs. The circuit can give such parts a `body` rectangle; jumper wires, which lie on top, can't cross it either.
 
 The question boardroute answers: *where do the parts go, and where do the wires run, so that the board is as small as possible?*
+
+## Planning a perfboard layout by hand
+
+If you plan a board with pencil and paper, these habits save the most trouble:
+
+- **Draw the solder side.** That is the side you wire, and it is the mirror image of the side where the parts sit. Plan on the mirrored view, or every part ends up reversed. (boardroute's **B** key flips the board to the solder side for the same reason.)
+- **Use the 2.54 mm grid.** Every leg goes into a hole, so a part's footprint is a pattern of holes: a DIP chip has its rows 3 holes apart (7.62 mm), a resistor usually spans 4 holes. Count holes, not millimetres.
+- **Place the big parts first.** Chips, relays and modules fix the layout. Resistors and capacitors fill the gaps.
+- **Route the long, awkward wires first.** A wire that has to get across the whole board is easiest to place while the board is still empty; short links between neighbouring pins fit in afterwards. (boardroute does not work in this order: its router negotiates all wires at once, see [How wires find their way](03-how-wires-negotiate.md).)
+- **Use a jumper only when a wire cannot get around.** A jumper is a piece of insulated wire on the component side that bridges over the wiring underneath. It works, but each one is another soldering job and another place to make a mistake. Often moving or turning one part removes the need for it. [Can your circuit be built on one layer?](02-can-it-be-routed.md) explains when a jumper cannot be avoided.
+
+Counting holes and trying turns by hand is what boardroute automates. The rest of this article explains how.
 
 ## Why this is hard
 

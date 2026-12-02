@@ -713,7 +713,7 @@ export function SidebarLeft({
           color: var(--txt0);
           background: var(--bg4);
         }
-        .lsb-legal { margin-top: auto; padding: 10px 16px 12px; font-size: var(--fs-xs); color: var(--txt2); display: flex; gap: 10px; flex-shrink: 0; }
+        .lsb-legal { margin-top: auto; padding: 10px 16px 12px; font-size: var(--fs-xs); color: var(--txt2); display: flex; flex-wrap: wrap; gap: 4px 10px; flex-shrink: 0; }
         .lsb-legal a { color: var(--txt2); text-decoration: none; }
         .lsb-legal a:hover { color: var(--txt1); }
         /* phone panel: 40 px tap targets (after the base rules above, so they win), and room
@@ -727,7 +727,7 @@ export function SidebarLeft({
           #lsb .lsb-legal a { display: inline-flex; align-items: center; min-height: 40px; }
         }
       `}} />
-      <footer className="lsb-legal"><a href="/imprint/">Imprint</a><a href="/privacy/">Privacy</a><a href="https://github.com/Infraviored/boardroute.com" target="_blank" rel="noopener">GitHub</a></footer>
+      <footer className="lsb-legal"><a href="/how-it-works/">How it works</a><a href="/how-it-works/faq/">FAQ</a><a href="/imprint/">Imprint</a><a href="/privacy/">Privacy</a><a href="https://github.com/Infraviored/boardroute.com" target="_blank" rel="noopener">GitHub</a></footer>
     </aside>
   );
 }

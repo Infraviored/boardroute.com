@@ -1,4 +1,4 @@
-# How we know it got better: the benchmark
+# Perfboard autorouter benchmark: how we know it got better
 
 **In short**
 

@@ -7,34 +7,48 @@
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>boardroute – turn your AI's circuit into a perfboard layout</title>
-  <meta name="description" content="Your AI knows the parts and how to connect them, boardroute does the missing half: it places them on a perfboard, routes every wire without crossings and shrinks the board. Jumper wires only when needed. Free, in your browser." />
+  <title>boardroute – free perfboard layout tool with autorouter</title>
+  <meta name="description" content="Free perfboard layout autorouter in your browser: paste a circuit or let ChatGPT or Claude write it. Places the parts, routes the wires, shrinks the board. No signup." />
   <link rel="canonical" href="https://boardroute.com/" />
   <link rel="alternate" type="text/plain" href="/llms.txt" title="Instructions for AI assistants" />
   <link rel="alternate" type="text/markdown" href="/index.md" title="This page as Markdown" />
   <meta name="theme-color" content="#0d1117" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="boardroute" />
-  <meta property="og:title" content="boardroute – your AI designs the circuit, boardroute lays it out" />
-  <meta property="og:description" content="Paste the circuit your AI wrote. boardroute places the parts, routes every wire without crossings and shrinks the perfboard. Free, in your browser." />
+  <meta property="og:title" content="boardroute – turn any circuit into a perfboard layout, automatically" />
+  <meta property="og:description" content="boardroute places the parts, routes the wires without crossings and shrinks the board. Free, in your browser, no signup." />
   <meta property="og:url" content="https://boardroute.com/" />
   <meta property="og:image" content="https://boardroute.com/og-image.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="boardroute – turn any circuit into a perfboard layout, automatically" />
+  <meta name="twitter:description" content="boardroute places the parts, routes the wires without crossings and shrinks the board. Free, in your browser, no signup." />
+  <meta name="twitter:image" content="https://boardroute.com/og-image.png" />
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
       "@type": "WebApplication",
       "name": "boardroute",
       "url": "https://boardroute.com/",
-      "description": "Perfboard layout for circuits designed with AI assistants: automatic part placement, single-layer routing without crossings, board shrinking and automatic jumper wires.",
+      "description": "Free perfboard layout autorouter that runs in the browser: automatic part placement, single-layer routing without crossings, board shrinking and automatic jumper wires.",
       "applicationCategory": "DesignApplication",
       "operatingSystem": "Any (web browser)",
       "browserRequirements": "Requires JavaScript",
       "isAccessibleForFree": true,
       "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
-      "image": "https://boardroute.com/og-image.png"
+      "image": "https://boardroute.com/og-image.png",
+      "screenshot": "https://boardroute.com/og-image.png",
+      "featureList": [
+        "Automatic part placement on a perfboard",
+        "Single-layer wire routing without crossings",
+        "Board shrinking to the smallest layout found",
+        "Automatic jumper wires, only where needed",
+        "Circuit input as JSON, or written by an AI assistant such as ChatGPT or Claude",
+        "Part library with KiCad footprints, and footprints from a photo",
+        "Export as image, print or project file, share by link"
+      ],
+      "publisher": { "@id": "https://boardroute.com/#organization" }
     }
   </script>
   <script type="application/ld+json">
@@ -63,7 +77,7 @@
   <script data-goatcounter="https://boardroute.com/stats/count" async src="/stats/count.js"></script>
   <style>
     /* Shown until the app mounts (and to crawlers / without JavaScript). React replaces #root's content. */
-    .boot { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; background: #05070a; color: #8b949e; font: 16px/1.6 Inter, system-ui, sans-serif; }
+    .boot { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: safe center; overflow-y: auto; box-sizing: border-box; gap: 14px; padding: 24px; text-align: center; background: #05070a; color: #8b949e; font: 16px/1.6 Inter, system-ui, sans-serif; }
     .boot h1 { margin: 0; color: #f0f6fc; font: 800 clamp(1.6rem, 4vw, 2.4rem)/1.15 Outfit, system-ui, sans-serif; letter-spacing: -0.02em; }
     .boot p { margin: 0; max-width: 560px; }
     .boot a { color: #58a6ff; text-decoration: none; }
@@ -71,6 +85,10 @@
     .boot .brand em { font-style: normal; font-weight: 600; color: #58a6ff; }
     .boot .brand { display: inline-flex; align-items: flex-end; gap: 0.12em; }
     .boot .logo-board { height: 1.75em; width: auto; display: block; }
+    .boot .sub { font-size: 1.05rem; color: #c9d1d9; }
+    .boot .trust { font-size: .85rem; }
+    .boot .cta { display: inline-block; padding: 10px 20px; border-radius: 8px; background: #d08a3e; color: #1b1209; font-weight: 600; }
+    .boot .hero { width: min(560px, 100%); height: auto; border-radius: 8px; border: 1px solid rgba(255,255,255,.1); }
     .boot .logo-route { height: 1.1em; width: auto; display: block; margin-bottom: 0.39em; }
   </style>
 </head>
@@ -78,11 +96,14 @@
 <body>
   <div id="root">
     <main class="boot">
-      <div class="brand"><img class="logo-board" src="/logo-board.svg" alt="board"><img class="logo-route" src="/logo-route.svg" alt="route"></div>
-      <h1>Your AI designs the circuit. boardroute lays it out.</h1>
-      <p>Every AI assistant knows thousands of parts and how to connect them, but not how to arrange them on a perfboard. Paste the circuit description your AI wrote: boardroute places the parts, routes every wire without crossings, and keeps shrinking the board. When a circuit can't be built on one layer, it proves it and adds as few jumper wires as possible.</p>
-      <p><a href="/how-it-works/ai-designs-boardroute-lays-out/">From AI to perfboard</a> · <a href="/how-it-works/">How it works</a> · <a href="/how-it-works/can-it-be-routed/">Can your circuit be built on one layer?</a> · <a href="/how-it-works/faq/">FAQ</a> · <a href="/how-it-works/for-ai-assistants/">For AI assistants</a> (<a href="/llms.txt">llms.txt</a>)</p>
-      <noscript><p>The autorouter needs JavaScript. The explanations above work without it.</p></noscript>
+      <div class="brand"><img class="logo-board" src="/logo-board.svg" alt=""><img class="logo-route" src="/logo-route.svg" alt="boardroute"></div>
+      <h1>Turn any circuit into a perfboard layout, automatically.</h1>
+      <p class="sub">boardroute places the parts, routes the wires without crossings and shrinks the board. Free, in your browser, no signup.</p>
+      <p class="trust">Works with the circuit your AI assistant wrote. When a circuit can't be built on one layer, boardroute proves it and adds as few jumper wires as possible.</p>
+      <p><a class="cta" href="/how-it-works/ai-designs-boardroute-lays-out/">See how it works →</a></p>
+      <img class="hero" src="/og-image.png" width="1200" height="630" alt="A finished perfboard layout made by boardroute: parts placed on the board and every wire routed without crossings" loading="eager">
+      <p><a href="/how-it-works/">How it works</a> · <a href="/parts/">Parts and pinouts</a> · <a href="/how-it-works/can-it-be-routed/">Can your circuit be built on one layer?</a> · <a href="/how-it-works/faq/">FAQ</a> · <a href="/how-it-works/for-ai-assistants/">For AI assistants</a> (<a href="/llms.txt">llms.txt</a>)</p>
+      <noscript><p>The autorouter needs JavaScript. The explainer pages above work without it.</p></noscript>
       <p style="font-size:.8rem"><a href="/imprint/">Imprint</a> · <a href="/privacy/">Privacy</a></p>
     </main>
   </div>

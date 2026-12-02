@@ -9,6 +9,7 @@
 //
 //   node scripts/build-site.js [outDir]     (default: dist)
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync } from 'fs';
+import { execFileSync } from 'child_process';
 import { join, dirname, resolve } from 'path';
 import { fileURLToPath } from 'url';
 import { Marked } from 'marked';
@@ -21,6 +22,17 @@ const OUT = resolve(ROOT, process.argv[2] || 'dist');
 const SITE = 'https://boardroute.com';
 const BASE = '/how-it-works/';
 const TODAY = new Date().toISOString().slice(0, 10);
+// last commit date of a source file (YYYY-MM-DD), the build date when git has none (new, untracked file)
+const gitDate = (file) => {
+    try { return execFileSync('git', ['log', '-1', '--format=%cs', '--', file], { cwd: ROOT, encoding: 'utf-8', stdio: ['ignore', 'pipe', 'ignore'] }).trim() || TODAY; }
+    catch { return TODAY; }
+};
+// <title>: the first variant that fits 60 characters, with the " | boardroute" suffix if that still fits
+const SUFFIX = ' | boardroute';
+function fitTitle(...variants) {
+    for (const v of variants) { if ((v + SUFFIX).length <= 60) return v + SUFFIX; if (v.length <= 60) return v; }
+    return variants[variants.length - 1];
+}
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const stripTags = (s) => s.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
@@ -32,7 +44,7 @@ const urlOf = (file) => BASE + slugOf(file) + '/';
 // Article list and one-line summaries come from the README table.
 const readme = readFileSync(join(SRC, 'README.md'), 'utf-8');
 const summaries = new Map();
-for (const m of readme.matchAll(/^\|\s*\d+\s*\|\s*\[([^\]]+)\]\(([^)]+)\)\s*\|\s*(.+?)\s*\|$/gm)) summaries.set(m[2], { nav: m[1], summary: m[3] });
+for (const m of readme.matchAll(/^\|\s*\d+\s*\|\s*\[([^\]]+)\]\(([^)]+)\)\s*\|\s*(.+?)\s*\|\s*(.+?)\s*\|$/gm)) summaries.set(m[2], { nav: m[1], seoTitle: m[3], summary: m[4] });
 const files = readdirSync(SRC).filter(f => /^\d+-.*\.md$/.test(f)).sort();
 
 function rewriteHref(href) {
@@ -41,7 +53,7 @@ function rewriteHref(href) {
 }
 
 // figure -> example circuit in the app (public/examples.json), for an "open in the app" link
-const FIGURE_EXAMPLE = { 'blinker555': 'blinker-555', 'caps-k5-jumper': 'caps-k5', 'caps-k33-jumper': null };
+const FIGURE_EXAMPLE = { 'blinker555': 'blinker-555', 'caps-k5-jumper': 'caps-k5', 'caps-k33-jumper': null, 'motor-l293d': 'motor-l293d' };
 
 function boardFigure(name, caption) {
     const L = JSON.parse(readFileSync(join(SRC, 'figures', `${name}.json`), 'utf-8'));
@@ -85,7 +97,7 @@ function render(md) {
 const ANALYTICS = `<script data-goatcounter="${SITE}/stats/count" async src="/stats/count.js"></script>`;
 
 // twin: the page has a Markdown copy at <path without trailing slash>.md (scripts/build-markdown.js); noindex pages have none
-function page({ title, description, path, body, jsonld, type = 'article', twin = true }) {
+function page({ title, description, path, body, jsonld, type = 'article', twin = true, cta = 'Open the autorouter →', image = `${SITE}/og-image.png` }) {
     const url = SITE + path;
     return `<!doctype html>
 <html lang="en">
@@ -103,8 +115,11 @@ ${twin ? `<link rel="alternate" type="text/markdown" href="${path.replace(/\/$/,
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">
 <meta property="og:url" content="${url}">
-<meta property="og:image" content="${SITE}/og-image.png">
+<meta property="og:image" content="${image}">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${esc(title)}">
+<meta name="twitter:description" content="${esc(description)}">
+<meta name="twitter:image" content="${image}">
 <meta name="theme-color" content="#0d1117">
 <link rel="stylesheet" href="/fonts/fonts.css">
 <link rel="stylesheet" href="${BASE}site.css">
@@ -115,7 +130,7 @@ ${ANALYTICS}
 <header class="site-head">
   <a class="logo" href="/"><img class="logo-board" src="/logo-board.svg" alt="board"><img class="logo-route" src="/logo-route.svg" alt="route"></a>
   <nav><a href="${BASE}">How it works</a><a href="${BASE}faq/">FAQ</a><a href="/parts/">Parts</a></nav>
-  <a class="cta" href="/">Open the autorouter →</a>
+  <a class="cta" href="/">${cta}</a>
 </header>
 ${body}
 <footer class="site-foot">
@@ -136,7 +151,7 @@ function breadcrumb(items) {
 
 // Q&A pairs for FAQPage structured data: each "### question" with the paragraphs after it.
 function faqEntries(md) {
-    return [...md.matchAll(/^### (.+)\n\n([\s\S]*?)(?=\n### |\n→ |$(?![\s\S]))/gm)].map(([, q, a]) => ({
+    return [...md.matchAll(/^### (.+)\n\n([\s\S]*?)(?=\n#{2,3} |\n→ |$(?![\s\S]))/gm)].map(([, q, a]) => ({
         '@type': 'Question', name: q.trim(),
         acceptedAnswer: { '@type': 'Answer', text: stripTags(new Marked().parse(a.replace(/→ \[[^\]]+\]\([^)]+\)/g, ''))).trim().replace(/\s+/g, ' ') },
     }));
@@ -148,12 +163,16 @@ writeFileSync(join(OUT, 'how-it-works', 'site.css'), readFileSync(join(ROOT, 'sc
 const articles = files.map(f => {
     const md = readFileSync(join(SRC, f), 'utf-8');
     const title = md.match(/^# (.+)$/m)[1];
-    const meta = summaries.get(f) || { nav: title, summary: '' };
-    return { f, md, title, ...meta, path: urlOf(f) };
+    const meta = summaries.get(f) || { nav: title, seoTitle: title, summary: '' };
+    return { f, md, title, ...meta, path: urlOf(f), modified: gitDate(join('docs', 'how-it-works', f)) };
 });
 
 articles.forEach((a, i) => {
-    const { html, headings } = render(a.md);
+    const { html: rawHtml, headings } = render(a.md);
+    // second call to action after the first section (before the second h2)
+    const h2s = [...rawHtml.matchAll(/<h2 /g)];
+    const midCta = `<aside class="try try-mid"><p><strong>See it on your own circuit.</strong> Open boardroute, pick an example or paste your circuit, and press Wire. Free, in your browser.</p><a class="cta" href="/">Open boardroute →</a></aside>\n`;
+    const html = h2s.length > 1 ? rawHtml.slice(0, h2s[1].index) + midCta + rawHtml.slice(h2s[1].index) : rawHtml;
     const prev = articles[i - 1], next = articles[i + 1];
     const toc = headings.filter(h => h.depth === 2);
     const isFaq = a.f.includes('faq');
@@ -171,13 +190,13 @@ articles.forEach((a, i) => {
   </article>
 </main>`;
     const jsonld = [
-        { '@context': 'https://schema.org', '@type': 'TechArticle', headline: a.title, description: a.summary, url: SITE + a.path, dateModified: TODAY, inLanguage: 'en', image: `${SITE}/og-image.png`, publisher: { '@type': 'Organization', name: 'boardroute', url: SITE + '/' } },
+        { '@context': 'https://schema.org', '@type': 'TechArticle', headline: a.seoTitle, description: a.summary, url: SITE + a.path, dateModified: a.modified, inLanguage: 'en', image: `${SITE}/og-image.png`, publisher: { '@type': 'Organization', name: 'boardroute', url: SITE + '/' } },
         breadcrumb([['boardroute', '/'], ['How it works', BASE], [a.nav, a.path]]),
     ];
     if (isFaq) jsonld.push({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faqEntries(a.md) });
     const dir = join(OUT, 'how-it-works', slugOf(a.f));
     mkdirSync(dir, { recursive: true });
-    writeFileSync(join(dir, 'index.html'), page({ title: `${a.title} | boardroute`, description: a.summary, path: a.path, body, jsonld }));
+    writeFileSync(join(dir, 'index.html'), page({ title: fitTitle(a.seoTitle), description: a.summary, path: a.path, body, jsonld, cta: 'Try it free →' }));
 });
 
 // Hub page
@@ -190,7 +209,7 @@ const hubBody = `<main class="hub">
   <ol class="cards">${articles.map((a, i) => `<li><a href="${a.path}"><span class="num">${i + 1}</span><h2>${esc(a.nav)}</h2><p>${esc(a.summary)}</p></a></li>`).join('')}</ol>
 </main>`;
 writeFileSync(join(OUT, 'how-it-works', 'index.html'), page({
-    title: 'AI circuit to perfboard layout: how the autorouter works | boardroute',
+    title: 'How the perfboard autorouter works | boardroute',
     description: 'Your AI picks the parts and connections; boardroute places them on a perfboard, routes every wire without crossings, adds jumper wires only when needed, and shrinks the board. How it works, in plain language.',
     path: BASE, body: hubBody, type: 'website',
     jsonld: [breadcrumb([['boardroute', '/'], ['How it works', BASE]]),
@@ -214,13 +233,18 @@ const partPages = [];
 {
     const cats = [...new Set(modules.map(m => m.cat))];
     const code = (obj) => esc(JSON.stringify(obj, null, 2));
+    const partsModified = gitDate(join('public', 'component_database.json'));
     for (const m of modules) {
         const example = exampleFor(m);
         const link = circuitLink(example);
         const path = modulePath(m);
+        // up to 6 other parts of the same category, the ones after this one first (wrapping round) so every part gets links
+        const same = modules.filter(o => o.cat === m.cat);
+        const at = same.indexOf(m);
+        const related = [...same.slice(at + 1), ...same.slice(0, at)].slice(0, 6);
         const body = `<main class="article-layout legal-page"><article class="prose">
   <p class="crumbs"><a href="/parts/">Parts</a>, ${esc(m.cat)}</p>
-  <h1>${esc(m.name)} pinout for perfboard</h1>
+  <h1>${esc(m.name)} pinout and perfboard footprint</h1>
   <p>${esc(m.name)}${m.value ? ` (${esc(m.value)})` : ''}: ${m.ls.length} pins, shown here as boardroute places it on a 2.54 mm perfboard. Write it as <code>${esc(m.name)}</code> in the "parts" of a boardroute circuit and refer to the pins by the names below.</p>
   <figure class="board"><div class="figscroll">${footprintSvg(m)}</div><figcaption>${esc(m.name)} footprint on the perfboard grid.</figcaption></figure>
   <h2>Pins</h2>
@@ -228,14 +252,20 @@ const partPages = [];
   <h2>Example</h2>
   <p>A resistor and an LED on one pin of the ${esc(m.name)}:</p>
   <pre><code>${code(example)}</code></pre>
-  <p><a class="try-link" href="${esc(link)}">Open in boardroute →</a></p>
+  <p><a class="try-link" href="${esc(link)}">Open in boardroute →</a></p>${related.length ? `
+  <h2>Related parts</h2>
+  <ul class="related">${related.map(o => `<li><a href="${modulePath(o)}">${esc(o.name)}</a></li>`).join('')}</ul>` : ''}
 </article></main>`;
-        const description = `${m.name} pinout: ${m.ls.length} pins (${m.ls.slice(0, 8).join(', ')}${m.ls.length > 8 ? ', …' : ''}) and its footprint on a 2.54 mm perfboard. Open it in the boardroute autorouter.`;
+        const description = `${m.name} pinout: ${m.ls.length} pins (${m.ls.slice(0, 6).join(', ')}${m.ls.length > 6 ? ', …' : ''}) and its footprint on a 2.54 mm perfboard. Open it in the boardroute perfboard autorouter.`;
+        const headline = `${m.name} pinout and perfboard footprint`;
         const dir = join(OUT, 'parts', m.slug);
         mkdirSync(dir, { recursive: true });
         writeFileSync(join(dir, 'index.html'), page({
-            title: `${m.name} pinout for perfboard | boardroute`, description, path, body,
-            jsonld: [breadcrumb([['boardroute', '/'], ['Parts', '/parts/'], [m.name, path]])],
+            title: fitTitle(headline, `${m.name} pinout for perfboard`, `${m.name} pinout`), description, path, body,
+            jsonld: [
+                { '@context': 'https://schema.org', '@type': 'TechArticle', headline, description, url: SITE + path, dateModified: partsModified, inLanguage: 'en', image: `${SITE}/og-image.png`, publisher: { '@type': 'Organization', name: 'boardroute', url: SITE + '/' } },
+                breadcrumb([['boardroute', '/'], ['Parts', '/parts/'], [m.name, path]]),
+            ],
         }));
         partPages.push(path);
     }
@@ -253,11 +283,32 @@ const partPages = [];
     }));
 }
 
+// 404 page: static, noindex, not in the sitemap, no Markdown twin (the server decides to use it with error_page)
+writeFileSync(join(OUT, '404.html'), page({
+    title: 'Page not found | boardroute', description: 'This page does not exist. Go to the perfboard autorouter, the how-it-works articles or the parts and pinouts.',
+    path: '/404.html', type: 'website', jsonld: [], twin: false,
+    body: `<main class="article-layout legal-page"><article class="prose">
+  <h1>Page not found</h1>
+  <p>This page does not exist (any more). Try one of these:</p>
+  <ul>
+    <li><a href="/">The boardroute autorouter</a>: lay out a circuit on perfboard</li>
+    <li><a href="${BASE}">How it works</a>: the articles behind the layout engine</li>
+    <li><a href="/parts/">Parts and pinouts</a>: pin names and perfboard footprints</li>
+  </ul>
+</article></main>`,
+}).replace('<meta name="viewport"', '<meta name="robots" content="noindex">\n<meta name="viewport"').replace(/<link rel="canonical"[^>]*>\n/, ''));
+
 // Sitemap + robots
 const urls = ['/', BASE, ...articles.map(a => a.path), '/parts/', ...partPages];
+const lastmod = (u) => {
+    if (u === '/') return gitDate('index.html');
+    if (u === BASE) return gitDate(join('docs', 'how-it-works', 'README.md'));
+    const a = articles.find(b => b.path === u);
+    return a ? a.modified : gitDate(join('public', 'component_database.json'));
+};
 writeFileSync(join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${urls.map(u => `  <url><loc>${SITE}${u}</loc><lastmod>${TODAY}</lastmod></url>`).join('\n')}
+${urls.map(u => `  <url><loc>${SITE}${u}</loc><lastmod>${lastmod(u)}</lastmod></url>`).join('\n')}
 </urlset>
 `);
 // A crawler that matches a named group ignores the `*` group completely (RFC 9309), so the AI crawlers get

@@ -1,4 +1,4 @@
-# How wires find their way: the negotiating router
+# How wires find their way: a perfboard autorouter that negotiates
 
 **In short**
 

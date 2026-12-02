@@ -179,3 +179,10 @@ figure.board figcaption { font-size: 0.88rem; color: var(--txt2); margin-top: 10
 .site-foot .legal { font-size: 0.85rem; margin-top: 8px; }
 .site-foot .legal a { color: var(--txt2); }
 .legal-page { grid-template-columns: minmax(0, 1fr); max-width: 780px; }
+
+/* second call to action inside an article, after the first section */
+.try.try-mid { margin: 28px 0; }
+/* related parts row on part pages */
+.related { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 10px; }
+.related li { margin: 0; }
+.related a { display: inline-block; padding: 4px 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--bg3); }

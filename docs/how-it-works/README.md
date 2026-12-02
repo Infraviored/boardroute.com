@@ -1,18 +1,21 @@
 # How boardroute works
 
-User-facing explanations of the layout engine. `npm run build` publishes them as static pages at https://boardroute.com/how-it-works/<slug>/ (slug = file name without the number; see `scripts/build-site.js`). Plain Markdown; the only site-specific markup is `<!-- board: <figure> | <caption> -->`, which becomes a rendered board from `figures/`. The table below drives the page titles and descriptions.
+User-facing explanations of the layout engine. `npm run build` publishes them as static pages at https://boardroute.com/how-it-works/<slug>/ (slug = file name without the number; see `scripts/build-site.js`). Plain Markdown; the only site-specific markup is `<!-- board: <figure> | <caption> -->`, which becomes a rendered board from `figures/`. The table below drives the nav labels, the page titles (`<title>`, with " | boardroute" added when it still fits in 60 characters) and the meta descriptions. The H1 of each article is its own first line.
 
-| # | Article | One-line summary |
-|---|---|---|
-| 0 | [Your AI designs the circuit, boardroute lays it out](00-ai-designs-boardroute-lays-out.md) | AI knows the parts and how to connect them; boardroute does the missing half, the layout. |
-| 1 | [From circuit to perfboard](01-perfboard-layout-explained.md) | The rules of perfboard layout, why it's hard, and the three ideas behind the engine. |
-| 2 | [Can your circuit be built on one layer?](02-can-it-be-routed.md) | The three-utilities puzzle, walls of pins, the planarity check, and what to do when a circuit fails it. |
-| 3 | [How wires find their way](03-how-wires-negotiate.md) | Shortest-path search, Steiner trees, negotiated congestion, and repairing instead of re-routing. |
-| 4 | [Making the board small](04-shrinking-the-board.md) | Fixed-size search, simulated annealing, smart jumps, and shrinking row by row. |
-| 5 | [How we know it got better](05-measuring-progress.md) | The benchmark, the independent validator, results against the previous engine. |
-| 6 | [FAQ](06-faq.md) | Short answers to common questions. |
-| 7 | [Links from AI assistants](07-for-ai-assistants.md) | An AI answers with a link; one click opens, wires and compacts the circuit. |
+| # | Article (nav) | Page title (max 60 characters) | Description (120-155 characters) |
+|---|---|---|---|
+| 0 | [Your AI designs the circuit, boardroute lays it out](00-ai-designs-boardroute-lays-out.md) | AI Circuit to Perfboard: Let an Autorouter Lay It Out | Your AI picks the parts and connections; boardroute does the missing half and turns them into a compact, wired perfboard layout. |
+| 1 | [From circuit to perfboard](01-perfboard-layout-explained.md) | How to Plan a Perfboard Layout: Rules, Wiring, Jumpers | How to plan a perfboard layout: work on the mirrored solder side, count the 2.54 mm grid, route long wires first, add jumper wires last. |
+| 2 | [Can your circuit be built on one layer?](02-can-it-be-routed.md) | Can a circuit be built on single-sided perfboard? | Can your circuit be wired on single-sided perfboard? The three-utilities puzzle, a planarity check, and when you need jumper wires. |
+| 3 | [How wires find their way](03-how-wires-negotiate.md) | How a Perfboard Autorouter Finds Wires: Negotiation | How a perfboard autorouter works: shortest-path search, Steiner trees, negotiated congestion, and repairing wires instead of starting over. |
+| 4 | [Making the board small](04-shrinking-the-board.md) | Shrinking a Perfboard Layout: How the Search Works | How boardroute makes a perfboard layout small: fixed-size search, simulated annealing, smart jumps, and shrinking one row at a time. |
+| 5 | [How we know it got better](05-measuring-progress.md) | Perfboard Autorouter Benchmark: How We Measure | The benchmark behind boardroute: a set of test circuits, an independent layout validator, and results compared with the previous engine. |
+| 6 | [FAQ](06-faq.md) | Perfboard Autorouter FAQ: Jumpers, Layers, Parts | Answers about the boardroute perfboard autorouter: jumper wires, single-sided routing, running time, parts and pinouts, privacy and accounts. |
+| 7 | [Links from AI assistants](07-for-ai-assistants.md) | Open an AI-Designed Circuit as a Perfboard Layout | An AI assistant answers with a link; one click opens the circuit in boardroute, wires it on perfboard and compacts it. How the link works. |
+| 8 | [Perfboard, stripboard or breadboard?](08-perfboard-vs-stripboard-vs-breadboard.md) | Perfboard vs Stripboard vs Breadboard: Which to Use | Perfboard, stripboard and breadboard compared: what each is, when to use which, and why boardroute lays out perfboard only. |
+| 9 | [555 blinker, worked example](09-555-blinker-on-perfboard.md) | 555 LED Blinker on Perfboard: A Worked Layout | A 555 LED blinker laid out on perfboard in 8 x 7 holes with no jumper wires: parts list, the layout, and a link to open it. |
+| 10 | [L293D motor driver, worked example](10-l293d-motor-driver-on-perfboard.md) | L293D Motor Driver on Perfboard: A Worked Layout | An L293D dual motor driver with a Wemos D1 Mini on perfboard: why two jumper wires are needed, the full layout, and a link to open it. |
 
-Search terms these pages cover: AI perfboard layout, ChatGPT circuit to perfboard, AI circuit design, perfboard layout, protoboard layout, perfboard autorouter, single-sided routing, perfboard design tool, can a circuit be routed on one layer, planar graph, utilities puzzle, jumper wire placement, automatic jumper wires, simulated annealing placement, PathFinder routing.
+Search terms these pages cover: AI perfboard layout, ChatGPT circuit to perfboard, AI circuit design, perfboard layout, protoboard layout, perfboard autorouter, single-sided routing, perfboard design tool, can a circuit be routed on one layer, planar graph, utilities puzzle, jumper wire placement, automatic jumper wires, perfboard vs stripboard vs breadboard, 555 blinker perfboard, L293D motor driver perfboard, simulated annealing placement, PathFinder routing.
 
 Numbers in articles 1, 2 and 5 come from the benchmark in `bench/` (run of 2026-10-03, 5 seeds × 60 s per circuit). Re-check them when the engine changes: `node bench/report.js bench/baselines/legacy-60s.json bench/baselines/box-v3-60s.json bench/baselines/app-jumpers-60s.json` (the last one is the app's policy with automatic jumper wires).

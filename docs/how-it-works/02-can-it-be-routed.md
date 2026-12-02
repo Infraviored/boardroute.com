@@ -1,4 +1,4 @@
-# Can your circuit be built on one layer?
+# Can a circuit be built on single-sided perfboard?
 
 **In short**
 

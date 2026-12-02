@@ -1,4 +1,4 @@
-# Making the board small: the packing search
+# Shrinking a perfboard layout: how the search works
 
 **In short**
 

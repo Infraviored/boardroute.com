@@ -1,5 +1,5 @@
 import React from 'react';
-import { MOBILE_MQ, LANDSCAPE_MQ } from '../mobile.js';
+import { MOBILE_MQ, LANDSCAPE_MQ, useIsMobile } from '../mobile.js';
 import { createPortal } from 'react-dom';
 import {
   X,
@@ -37,6 +37,7 @@ export function Topbar({
   isProcessing
 }) {
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
+  const phone = useIsMobile(); // phone: the sheet lists everything; otherwise only what the bar hides
   const [shareState, setShareState] = React.useState(null); // null | 'copied' | 'failed'
   const [shareToast, setShareToast] = React.useState(false); // menu closes at once: confirm in a toast
   const shareTimer = React.useRef(null);
@@ -142,7 +143,7 @@ export function Topbar({
 
         <div className="spc" style={{ flex: 1 }}></div>
 
-        <button className={`tbtn account-btn ${account ? 'signed-in' : ''}`} onClick={onAccount} title={account ? `My circuits (${account.email})` : 'Save circuits online and share them (optional account)'}>
+        <button className={`tbtn account-btn sec-action ${account ? 'signed-in' : ''}`} onClick={onAccount} title={account ? `My circuits (${account.email})` : 'Save circuits online and share them (optional account)'}>
           <Cloud size={16} />
           <span className="docs-link-label">{account ? 'My circuits' : 'Sign in'}</span>
         </button>
@@ -157,12 +158,12 @@ export function Topbar({
           <span>Export</span>
         </button>
 
-        <a className="tbtn docs-link" href="/how-it-works/" title="How the autorouter works">
+        <a className="tbtn docs-link sec-action" href="/how-it-works/" title="How the autorouter works">
           <BookOpen size={16} />
           <span className="docs-link-label">How it works</span>
         </a>
 
-        <button className="tbtn reset-btn" onClick={onReset} title="Reset board" aria-label="Reset board">
+        <button className="tbtn reset-btn sec-action" onClick={onReset} title="Reset board" aria-label="Reset board">
           <RotateCcw size={16} />
         </button>
       </div>
@@ -177,7 +178,7 @@ export function Topbar({
       </button>
 
       {mobileMenuOpen && typeof document !== 'undefined' && createPortal(
-        <div className="mobile-action-sheet-overlay" onClick={() => setMobileMenuOpen(false)}>
+        <div className={`mobile-action-sheet-overlay ${phone ? '' : 'desk'}`} onClick={() => setMobileMenuOpen(false)}>
           <div className="mobile-action-sheet" onClick={e => e.stopPropagation()}>
             <div className="mas-header">
               <span className="mas-title">Menu &amp; Actions</span>
@@ -190,6 +191,7 @@ export function Topbar({
                 <Cloud size={18} />
                 <span>{account ? 'My circuits' : 'Sign in'}</span>
               </button>
+              {phone && <>
               <button className={`mas-btn share-btn ${shareState || ''}`} onClick={() => { share(true); setMobileMenuOpen(false); }} disabled={!hasLayout || isProcessing}>
                 <Share2 size={18} />
                 <span>{shareState === 'copied' ? 'Link copied' : 'Share link'}</span>
@@ -214,6 +216,7 @@ export function Topbar({
                 <Eraser size={18} />
                 <span>Clear wires</span>
               </button>
+              </>}
               <a className="mas-btn docs-btn" href="/how-it-works/">
                 <BookOpen size={18} />
                 <span>How it works</span>
@@ -268,7 +271,7 @@ export function Topbar({
           min-width: 0;
         }
 
-        @media (max-width: 950px) {
+        @media (max-width: 1000px) {
           #topbar > .sep { display: none; }
         }
 
@@ -309,10 +312,14 @@ export function Topbar({
           .logo { width: auto; margin-right: 8px; }
           .sep { margin: 0 6px; }
           .btn-group, .workflow-track, .tbtn { margin: 0 4px; }
+          .tbtn { padding: 6px 8px; }
+          #topbar .flow-btn { padding-left: 24px; padding-right: 14px; }
+          #topbar .flow-btn:first-child { padding-left: 16px; }
+          #topbar .flow-btn:last-child { padding-right: 16px; }
         }
 
         /* Two Line Wrap */
-        @media (max-width: 950px) {
+        @media (max-width: 1000px) {
           #topbar {
             flex-direction: column;
             align-items: stretch;
@@ -412,7 +419,37 @@ export function Topbar({
         .export-btn:hover:not(:disabled) { border-color: rgba(255, 255, 255, 0.25); }
         .share-btn.copied { color: var(--grn-bright); border-color: rgba(116,179,134,.5); }
         .share-btn.failed { color: var(--red); }
-        @media (max-width: 1500px) and (min-width: 951px) { .docs-link-label { display: none; } }
+        @media (max-width: 1500px) and (min-width: 1001px) { .docs-link-label { display: none; } }
+        @media (max-width: 1500px) { .sep { margin: 0 6px; } .btn-group, .workflow-track, .tbtn { margin: 0 4px; } }
+        /* the text label of How it works where there is room for it */
+        @media (min-width: 1401px) { .docs-link.sec-action .docs-link-label { display: inline; } }
+
+        /* Narrow windows: the secondary actions (Sign in, How it works, Reset) live in the menu button */
+        @media (max-width: 1300px) {
+          .sec-action { display: none !important; }
+          .sep { margin: 0 6px; }
+          .btn-group, .workflow-track, .tbtn { margin: 0 4px; }
+          .tbtn { padding: 6px 8px; }
+          #topbar .flow-btn { padding-left: 24px; padding-right: 14px; }
+          #topbar .flow-btn:first-child { padding-left: 16px; }
+          #topbar .flow-btn:last-child { padding-right: 16px; }
+          #topbar .mobile-more-btn {
+            display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+            width: 34px; height: 34px; margin: 0 0 0 8px; padding: 0;
+            background: transparent; border: 1px solid transparent; border-radius: var(--radius-md);
+            color: var(--txt1); cursor: pointer;
+          }
+          #topbar .mobile-more-btn:hover { background: var(--ui-neutral-hover); color: var(--txt0); }
+        }
+        @media (min-width: 769px) and (max-width: 1000px) and (min-height: 501px) {
+          #topbar { position: relative; }
+          #topbar .mobile-more-btn { position: absolute; top: calc((var(--topbar-height) - 34px) / 2); right: 12px; margin: 0; }
+        }
+        /* the menu as a small panel under the button, not a bottom sheet (wide windows only) */
+        .mobile-action-sheet-overlay.desk { justify-content: flex-start; align-items: flex-end; padding: 56px 12px 0; background: transparent; backdrop-filter: none; }
+        .mobile-action-sheet-overlay.desk .mobile-action-sheet { width: 320px; max-width: 100%; border: 1px solid var(--border2); border-radius: var(--radius-xl); padding: 12px; animation: mas-fade 0.15s ease-out; }
+        .mobile-action-sheet-overlay.desk .mas-grid { grid-template-columns: 1fr; }
+        .mobile-action-sheet-overlay.desk .mas-header { margin-bottom: 8px; }
 
         /* Phones: logo on its own line, the three workflow steps share the full width below */
         @media (max-width: 520px) {

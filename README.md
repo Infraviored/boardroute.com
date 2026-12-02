@@ -82,6 +82,10 @@ node bench/show.js 04_blinker555  # ASCII view of the best known layout
 | RC filter chain (14 parts) | 66 | 36 |
 | 4-channel MOSFET switch (23 parts) | not routed | 168 |
 
+## License
+
+[GNU AGPL-3.0](LICENSE). You may use, change and share the code; if you run a changed version as a public service, you must publish your changes under the same license. The KiCad footprint data in `public/kicad_library.json` stays under its own license (CC-BY-SA 4.0 with the KiCad library exception).
+
 ---
 
 Built with ❤️ by the boardroute.com Team.

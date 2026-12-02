@@ -30,7 +30,7 @@ Keep the motor supply (VM) separate from the controller's 5 V, and join the grou
 Things to notice:
 
 - **The DIP-16 is a wall.** Its pins sit in two rows only 3 holes apart, so every wire that has to get across the chip must squeeze into a narrow corridor between the rows. With four ground pins and ten signal pins on one chip, that corridor fills up quickly.
-- **Two jumpers.** When the corridor is full, boardroute lets one wire hop over another: the arcs in the drawing are short insulated wires soldered on the component side. It adds them only when it cannot find a layout without, and as few as possible.
+- **Two jumpers.** When the corridor is full, boardroute lets one wire hop over another: the arcs in the drawing are short insulated wires soldered on the component side. Jumpers are allowed only after about 10 seconds without a jumper-free layout, and it uses as few as possible.
 - **A wider chip helps.** A DIP socket with wider row spacing leaves more room between the rows and can remove jumpers. [Can your circuit be built on one layer?](02-can-it-be-routed.md) explains why some circuits need a crossing, and what you can change.
 
 ## Try it

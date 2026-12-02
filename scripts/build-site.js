@@ -209,7 +209,7 @@ const hubBody = `<main class="hub">
   <ol class="cards">${articles.map((a, i) => `<li><a href="${a.path}"><span class="num">${i + 1}</span><h2>${esc(a.nav)}</h2><p>${esc(a.summary)}</p></a></li>`).join('')}</ol>
 </main>`;
 writeFileSync(join(OUT, 'how-it-works', 'index.html'), page({
-    title: 'AI circuit to perfboard layout: how the autorouter works | boardroute',
+    title: 'How the perfboard autorouter works | boardroute',
     description: 'Your AI picks the parts and connections; boardroute places them on a perfboard, routes every wire without crossings, adds jumper wires only when needed, and shrinks the board. How it works, in plain language.',
     path: BASE, body: hubBody, type: 'website',
     jsonld: [breadcrumb([['boardroute', '/'], ['How it works', BASE]]),

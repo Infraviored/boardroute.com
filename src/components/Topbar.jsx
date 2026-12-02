@@ -118,10 +118,6 @@ export function Topbar({
 
       <div className="topbar-actions">
         <div className="btn-group">
-          <button className="tbtn" onClick={onClearWires} title="Clear wires: remove every wire, parts stay where they are" disabled={isProcessing}>
-            <Eraser size={16} />
-            Clear wires
-          </button>
           <button className="tbtn" onClick={onRouteOnly} title="Reroute: wire again without moving any part, e.g. after moving parts by hand" disabled={isProcessing}>
             <Zap size={16} />
             Reroute
@@ -212,11 +208,11 @@ export function Topbar({
                 <Zap size={18} />
                 <span>Reroute</span>
               </button>
-              <button className="mas-btn" onClick={() => { onClearWires(); setMobileMenuOpen(false); }} disabled={isProcessing}>
+              </>}
+              <button className="mas-btn" onClick={() => { onClearWires(); setMobileMenuOpen(false); }} disabled={isProcessing} title="Remove every wire, parts stay where they are">
                 <Eraser size={18} />
                 <span>Clear wires</span>
               </button>
-              </>}
               <a className="mas-btn docs-btn" href="/how-it-works/">
                 <BookOpen size={18} />
                 <span>How it works</span>
@@ -583,7 +579,14 @@ export function Topbar({
           border-color: var(--ui-danger);
         }
 
-        .mobile-more-btn { display: none; }
+        /* the "⋮" menu exists at every width (Clear wires lives there); phones restyle it below */
+        .mobile-more-btn {
+          display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+          width: 34px; height: 34px; margin: 0 0 0 8px; padding: 0;
+          background: transparent; border: 1px solid transparent; border-radius: var(--radius-md);
+          color: var(--txt1); cursor: pointer;
+        }
+        .mobile-more-btn:hover { background: var(--ui-neutral-hover); color: var(--txt0); }
         .mobile-action-sheet-overlay {
           position: fixed;
           inset: 0;

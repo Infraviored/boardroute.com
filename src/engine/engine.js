@@ -443,6 +443,19 @@ export class AutorouterEngine {
 
     async routeOnly() {
         this.gCancelRequested = false;
+        // Parts stay put. Without hand-drawn wires, use the solver's negotiating router first:
+        // the classic one lays nets one after another and walls itself in on a compact board
+        // that Wire/Compact routed fine. It stays as the fallback (overlapping parts, a net the
+        // strong one can't close, or hand-drawn wires to keep).
+        if (!this.wires.some(w => w.manual)) {
+            await new Promise(r => setTimeout(r, 0)); // let the busy state paint first
+            const strong = routeFixed(this.components);
+            if (strong) {
+                this.wires = strong;
+                this.notify();
+                return scoreState(this.components, strong);
+            }
+        }
         const testWires = await route(
             this.components,
             this.cols,

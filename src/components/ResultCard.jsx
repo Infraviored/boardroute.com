@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
-import { MOBILE_MQ, LANDSCAPE_MQ } from '../mobile.js';
+import { MOBILE_MQ, LANDSCAPE_MQ, PORTRAIT_MQ } from '../mobile.js';
 import { X, Link2, Check, Download, Minimize2, CircleCheck, Trophy } from 'lucide-react';
 
 // Floating summary after a Wire/Compact run: footprint, wire length, jumpers, change vs. the
@@ -89,7 +89,7 @@ export function ResultCard({ result, onClose, onCompact, onExport, onShare }) {
 
       <div className="rc-actions">
         {!optimal && (
-          <button className="rc-btn compact" onClick={onCompact}>
+          <button className={`rc-btn compact ${mode === 'compact' ? 'again' : 'next'}`} onClick={onCompact}>
             <Minimize2 size={14} /> {mode === 'compact' ? 'Compact again' : 'Compact'}
           </button>
         )}
@@ -161,6 +161,29 @@ export function ResultCard({ result, onClose, onCompact, onExport, onShare }) {
           .rc-close { width: 40px; height: 40px; margin: -12px -12px -12px 0; align-items: center; justify-content: center; }
           .rc-actions { gap: 6px; }
           .rc-btn { min-height: 40px; padding: 0 8px; }
+        }
+        /* Phone upright. One colour rule: the card (line, icon, title, sketch) wears the step it
+           reports; the one FILLED button is the step to take next (Wired: Compact in its purple;
+           Compacted: Share link), the others are plain outlines. The three buttons are equal. */
+        @media ${PORTRAIT_MQ} {
+          .result-card { padding: 10px 14px 14px; }
+          .rc-head { min-height: 32px; }
+          .rc-title { font-size: var(--fs-15); }
+          .rc-ok { width: 18px; height: 18px; }
+          .rc-close { width: 32px; height: 32px; margin: -2px -6px -2px 0; border-radius: 50%; background: var(--ui-ghost-hover); color: var(--txt0); align-items: center; justify-content: center; }
+          .rc-body { margin: 6px 0 14px; gap: 16px; }
+          .rc-big { font-size: 2.2rem; }
+          .rc-lines { gap: 4px; }
+          .rc-size { font-size: 16px; line-height: 1.25; }
+          .rc-sub { font-size: var(--fs-13); color: color-mix(in srgb, var(--txt0), var(--txt1) 30%); line-height: 1.35; }
+          .rc-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+          .rc-btn { min-width: 0; padding: 0 4px; font-size: var(--fs-13); }
+          .rc-btn svg { display: none; }
+          .rc-btn.compact.again { color: var(--txt0); border-color: var(--border2); }
+          .rc-btn.compact.again:hover:not(:disabled) { background: var(--ui-neutral-hover); border-color: var(--border2); }
+          .rc-btn.compact.next { background: var(--ui-purple); border-color: var(--ui-purple); color: var(--ui-purple-text); }
+          .rc-btn.compact.next:hover:not(:disabled) { background: var(--ui-purple-hover); border-color: var(--ui-purple-hover); }
+          .rc-btn.compact.next:active:not(:disabled) { background: var(--ui-purple-active); }
         }
         @media ${LANDSCAPE_MQ} {
           .result-card { width: min(420px, calc(100% - 260px)); padding: 8px 12px 10px; }

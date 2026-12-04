@@ -100,6 +100,8 @@ export function ProcessingBar({ status, bestSnapshot, onGoodEnough }) {
                 <div className="pb-fill" style={status.progress == null ? undefined : { width: `${status.progress}%` }} />
               </div>
               {status.detail && <div className="pb-detail">{status.detail}</div>}
+              {/* the red rings on the board (phone upright only, see CSS): what they mean */}
+              {bestSnapshot && <div className="pb-legend"><span className="pb-legend-dot" aria-hidden="true" />Red rings: spots the solver is still sorting out</div>}
               <button className="pb-btn-glass" onClick={onGoodEnough} disabled={status.isProcessing && !bestSnapshot}>
                 <span className="pb-btn-long">Apply current best</span><span className="pb-btn-short">Use best</span>
               </button>
@@ -367,29 +369,35 @@ export function ProcessingBar({ status, bestSnapshot, onGoodEnough }) {
           }
         }
         .pb-btn-short { display: none; }
+        .pb-legend { display: none; }
         /* Phone upright: a slim panel at the bottom (the Parts/Inspector tabs step aside during a
            run): title and the stop
            button in one row, the numbers small below, the bar, one line of detail */
         @media ${PORTRAIT_MQ} {
-          /* phone upright: one column with room for everything (title, numbers, bar, note, button) */
-          #proc-bar { padding: 14px 16px calc(14px + var(--sab, 0px)); border-radius: 14px 14px 0 0; border: 1px solid var(--border2); border-top: 1px solid var(--acc); box-shadow: 0 -6px 20px rgba(0,0,0,.45); }
-          .pb-left { display: flex; flex-direction: column; gap: 10px; }
-          .pb-left > .pb-title { font-size: 1rem; line-height: 1.3; }
-          .pb-title .pb-best { display: block; margin-top: 4px; font-size: var(--fs-15); font-weight: 600; color: var(--acc-hover, var(--acc)); }
+          /* phone upright: one column (title, the best on its own line, wire length, bar, note,
+             legend, button); the picture of the best sits at the right of the first lines */
+          #proc-bar { padding: 12px 16px calc(12px + var(--sab, 0px)); border-radius: 14px 14px 0 0; border: 1px solid var(--border2); border-top: 1px solid var(--acc); box-shadow: 0 -6px 20px rgba(0,0,0,.45); }
+          .pb-left { display: flex; flex-direction: column; gap: 8px; }
+          .pb-left > .pb-title { font-size: 1.0625rem; line-height: 1.25; }
+          .pb-title .pb-best { display: block; margin-top: 3px; font-size: var(--fs-15); font-weight: 600; color: var(--acc-hover, var(--acc)); }
           .pb-title .pb-best::first-letter { text-transform: uppercase; }
-          /* the current best as a small picture at the right of the title, no label */
-          #proc-bar .pb-preview { display: flex !important; position: absolute; top: 12px; right: 14px; width: 104px; gap: 0; }
+          /* the current best: a real picture (about 112 x 96) in a little frame, no label */
+          #proc-bar .pb-preview { display: flex !important; position: absolute; top: 12px; right: 16px; width: 112px; gap: 0; }
           #proc-bar .pb-preview-label { display: none; }
-          #proc-bar .pb-preview-wrap { height: 60px; }
-          #proc-bar:has(.pb-preview) .pb-left > .pb-title { padding-right: 116px; min-height: 60px; }
+          #proc-bar .pb-preview-wrap { height: 96px; padding: 3px; box-sizing: border-box; border-radius: 8px; background: rgba(0,0,0,.28); border: 1px solid var(--border); }
+          #proc-bar:has(.pb-preview) .pb-left > .pb-title { padding-right: 124px; min-height: 54px; }
+          #proc-bar:has(.pb-preview) .pb-left > .active-metrics { padding-right: 124px; min-height: 30px; align-items: flex-end; }
           .pb-left:has(.pb-best) .active-metrics .res-item:first-child { display: none; }
-          .pb-left > .pb-btn-glass { order: 99; width: 100%; min-height: 42px; height: 42px; margin: 2px 0 0; font-size: var(--fs-15); }
           .active-metrics { gap: 18px; padding: 0; flex-wrap: wrap; }
           .active-metrics .res-item { flex-direction: row; align-items: baseline; gap: 6px; }
           .res-label { font-size: var(--fs-13); margin: 0; }
           .res-val, .res-val.small { font-size: var(--fs-15); }
-          .pb-track { height: 6px; }
-          .pb-detail { margin: 0; font-size: var(--fs-13); line-height: 1.35; white-space: normal; }
+          .pb-track { height: 6px; margin-top: 2px; }
+          .pb-detail { margin: 0; font-size: var(--fs-13); line-height: 1.35; white-space: normal; color: color-mix(in srgb, var(--txt0), var(--txt1) 25%); }
+          .pb-legend { display: flex; align-items: center; gap: 7px; margin: -2px 0 0; font-size: var(--fs-12); line-height: 1.3; color: var(--txt1); }
+          .pb-legend-dot { flex-shrink: 0; width: 11px; height: 11px; border-radius: 50%; border: 2px solid #ef5350; box-sizing: border-box; }
+          /* the stop button is a quiet outline, not the loudest thing on the panel */
+          .pb-left > .pb-btn-glass { order: 99; width: 100%; min-height: 38px; height: 38px; margin: 4px 0 0; font-size: var(--fs-14, 14px); background: transparent; box-shadow: none; color: var(--acc-hover, var(--acc)); border-color: color-mix(in srgb, var(--acc), transparent 50%); }
           .res-grid { gap: 10px; }
           #proc-bar.results .res-val { font-size: 1.05rem; }
         }

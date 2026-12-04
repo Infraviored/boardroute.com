@@ -24,15 +24,29 @@ export function ResultCard({ result, onClose, onCompact, onExport, onShare }) {
 
   if (!result) return null;
   const { mode, width, height, start, optimal, bound } = result;
-  const isCompact = mode === 'compact';
+  const isCompact = mode === 'compact' || optimal;
 
-  let delta = null;
-  if (isCompact && start?.area) {
-    const pct = Math.round((start.area - result.area) / start.area * 100);
-    delta = pct > 0
-      ? { good: true, text: `${pct}% smaller`, sub: `${start.width} × ${start.height} → ${width} × ${height}` }
-      : { good: false, text: optimal ? 'Already perfect' : 'No smaller layout this run', sub: optimal ? 'Nothing left to shrink' : `${start.width} × ${start.height} stays` };
-  }
+  // Compact: how much smaller than the board it started from
+  let pct = null;
+  if (mode === 'compact' && start?.area) pct = Math.round((start.area - result.area) / start.area * 100);
+  const shrunk = pct != null && pct > 0;
+
+  const title = optimal ? 'Perfect' : mode === 'compact' ? 'Compacted' : 'Wired';
+  const sizeLine = shrunk ? `${width} × ${height} holes, was ${start.width} × ${start.height}` : `${width} × ${height} holes`;
+  const subLine = optimal ? 'Smallest possible board, proven'
+    : mode === 'compact' ? (shrunk ? `No board can be smaller than ${bound} holes` : `No smaller layout this run · minimum ${bound} holes`)
+    : 'Every net is connected';
+
+  // before/after sketch to scale: the old board dashed, the new one filled
+  const sketch = shrunk && (() => {
+    const W = Math.max(start.width, width), H = Math.max(start.height, height), k = 44 / Math.max(W, H);
+    return (
+      <svg className="rc-sketch" width={W * k + 2} height={H * k + 2} viewBox={`-1 -1 ${W * k + 2} ${H * k + 2}`} aria-hidden="true">
+        <rect x="0" y="0" width={start.width * k} height={start.height * k} rx="2" className="rc-sk-old" />
+        <rect x="0" y="0" width={width * k} height={height * k} rx="2" className="rc-sk-new" />
+      </svg>
+    );
+  })();
 
   const handleShare = async () => {
     setShare({ state: 'busy', url: '' });
@@ -53,25 +67,21 @@ export function ResultCard({ result, onClose, onCompact, onExport, onShare }) {
   const shareLabel = share.state === 'copied' ? 'Copied' : share.state === 'busy' ? 'Creating…' : 'Share link';
 
   return (
-    <div ref={cardRef} className={`result-card ${optimal ? 'perfect' : ''} ${isCompact ? 'is-compact' : ''} ${narrow ? 'narrow' : ''}`} role="status" aria-live="polite">
+    <div ref={cardRef} className={`result-card ${isCompact ? 'is-compact' : ''} ${narrow ? 'narrow' : ''}`} role="status" aria-live="polite">
       <div className="rc-head">
-        {optimal ? <Trophy size={16} className="rc-ok" aria-hidden="true" /> : <CircleCheck size={16} className="rc-ok" aria-hidden="true" />}
-        <span className="rc-title">{optimal ? 'Perfect' : isCompact ? 'Compacted' : 'Wired'}</span>
-        <span className="rc-hint">{optimal
-          ? 'Smallest possible board, proven'
-          : isCompact ? `Best found, the minimum is ${bound} holes` : 'Every net is connected'}</span>
+        {optimal ? <Trophy size={15} className="rc-ok" aria-hidden="true" /> : <CircleCheck size={15} className="rc-ok" aria-hidden="true" />}
+        <span className="rc-title">{title}</span>
         <button className="rc-close" onClick={onClose} aria-label="Close result"><X size={15} /></button>
       </div>
 
-      {/* Board size, wire length and jumpers are in the sidebar stats; the card only says what changed */}
-      {delta && (
-        <div className="rc-stats">
-          <div className={`rc-delta ${delta.good ? 'good' : ''}`} title={delta.sub}>
-            <div className="rc-delta-main">{delta.text}</div>
-            <div className="rc-delta-sub">{delta.sub}</div>
-          </div>
+      <div className="rc-body">
+        {shrunk && <div className="rc-big">−{pct}%</div>}
+        <div className="rc-lines">
+          <div className="rc-size">{sizeLine}</div>
+          <div className="rc-sub">{subLine}</div>
         </div>
-      )}
+        {sketch}
+      </div>
 
       {share.state === 'manual' && (
         <input className="rc-link" readOnly value={share.url} onFocus={e => e.target.select()} autoFocus aria-label="Share link" />
@@ -79,11 +89,11 @@ export function ResultCard({ result, onClose, onCompact, onExport, onShare }) {
 
       <div className="rc-actions">
         {!optimal && (
-          <button className={`rc-btn compact ${isCompact ? '' : 'primary'}`} onClick={onCompact}>
-            <Minimize2 size={14} /> {isCompact ? 'Compact again' : 'Compact'}
+          <button className="rc-btn compact" onClick={onCompact}>
+            <Minimize2 size={14} /> {mode === 'compact' ? 'Compact again' : 'Compact'}
           </button>
         )}
-        <button className={`rc-btn ${isCompact || optimal ? 'primary' : ''} ${share.state === 'copied' ? 'copied' : ''}`} onClick={handleShare} disabled={share.state === 'busy'}>
+        <button className={`rc-btn ${isCompact ? 'primary' : ''} ${share.state === 'copied' ? 'copied' : ''}`} onClick={handleShare} disabled={share.state === 'busy'}>
           {share.state === 'copied' ? <Check size={14} /> : <Link2 size={14} />} {shareLabel}
         </button>
         <button className="rc-btn" onClick={onExport}>
@@ -94,104 +104,70 @@ export function ResultCard({ result, onClose, onCompact, onExport, onShare }) {
       <style dangerouslySetInnerHTML={{
         __html: `
         .result-card {
+          --rc-step: var(--step-wire);
           position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%);
-          z-index: 90; width: min(460px, calc(100% - 24px));
+          z-index: 90; width: min(440px, calc(100% - 24px));
           padding: 12px 14px 14px; border-radius: var(--radius-xl);
           background: var(--glass-bg); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-          border: 1px solid var(--glass-border); border-top: 2px solid var(--step-wire);
-          box-shadow: var(--shadow-premium);
+          border: 1px solid var(--glass-border);
+          box-shadow: var(--shadow-premium), inset 0 2px 0 -0.5px color-mix(in srgb, var(--rc-step), transparent 30%);
           animation: rc-in 0.35s cubic-bezier(0.16, 1, 0.3, 1);
           font-family: 'Inter', system-ui, sans-serif;
         }
+        /* the card takes the colour of the step it reports (as the tabs at the top): Wire green, Compact purple */
+        .result-card.is-compact { --rc-step: var(--step-compact); }
         @keyframes rc-in { from { opacity: 0; transform: translate(-50%, 16px); } to { opacity: 1; transform: translate(-50%, 0); } }
-        .rc-head { display: flex; align-items: center; gap: 8px; min-width: 0; margin-bottom: 12px; }
-        .rc-ok { color: var(--grn-bright); flex-shrink: 0; }
-        .rc-title { font-weight: 600; font-size: var(--fs-15); color: var(--txt0); letter-spacing: -0.01em; }
-        .rc-hint { font-size: var(--fs-12); line-height: 1.3; color: var(--txt1); flex: 1; min-width: 0; }
-        .rc-close { background: none; border: none; color: var(--txt1); cursor: pointer; padding: 4px; border-radius: var(--radius-sm); display: flex; flex-shrink: 0; }
+        .rc-head { display: flex; align-items: center; gap: 7px; min-width: 0; }
+        .rc-ok { color: var(--rc-step); flex-shrink: 0; }
+        .rc-title { flex: 1; font-weight: 600; font-size: var(--fs-13); color: var(--rc-step); letter-spacing: 0.01em; }
+        .rc-close { background: none; border: none; color: var(--txt1); cursor: pointer; padding: 4px; margin: -4px -6px -4px 0; border-radius: var(--radius-sm); display: flex; flex-shrink: 0; }
         .rc-close:hover { color: var(--txt0); background: var(--ui-ghost-hover); }
-        .rc-stats { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 22px; margin: 0 0 12px; }
-        .rc-stat { display: flex; flex-direction: column; gap: 2px; }
-        .rc-val { font-family: 'Outfit', sans-serif; font-weight: 600; font-size: 1.5rem; line-height: 1; color: var(--txt0); font-variant-numeric: tabular-nums; white-space: nowrap; }
-        .rc-lbl { font-size: var(--fs-12); font-weight: 600; color: var(--txt1); white-space: nowrap; }
-        .rc-delta { padding: 5px 9px; border-radius: var(--radius-md); background: rgba(255,255,255,0.04); border: 1px solid var(--border); }
-        .rc-delta.good { background: color-mix(in srgb, var(--rc-step, var(--step-compact)), transparent 88%); border-color: color-mix(in srgb, var(--rc-step, var(--step-compact)), transparent 65%); }
-        .rc-delta-main { font-family: 'Outfit', sans-serif; font-weight: 600; font-size: var(--fs-15); color: var(--txt1); white-space: nowrap; }
-        .rc-delta.good .rc-delta-main { color: var(--rc-step, var(--step-compact)); }
-        .rc-delta-sub { font-family: Consolas, monospace; font-size: var(--fs-11); color: var(--txt1); opacity: 0.8; white-space: nowrap; }
+        .rc-body { display: flex; align-items: center; gap: 14px; margin: 8px 0 14px; min-width: 0; }
+        .rc-big { font-family: 'Outfit', sans-serif; font-weight: 600; font-size: 2rem; line-height: 1; letter-spacing: -0.02em; color: var(--txt0); font-variant-numeric: tabular-nums; white-space: nowrap; }
+        .rc-lines { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+        .rc-size { font-size: var(--fs-15); font-weight: 600; color: var(--txt0); font-variant-numeric: tabular-nums; }
+        .rc-sub { font-size: var(--fs-12); color: var(--txt1); line-height: 1.3; }
+        .rc-sketch { flex-shrink: 0; }
+        .rc-sk-old { fill: none; stroke: var(--txt1); stroke-opacity: 0.55; stroke-width: 1; stroke-dasharray: 3 2; }
+        .rc-sk-new { fill: color-mix(in srgb, var(--rc-step), transparent 72%); stroke: var(--rc-step); stroke-width: 1.2; }
         .rc-link { width: 100%; margin: -4px 0 10px; padding: 6px 8px; border-radius: var(--radius-md); border: 1px solid var(--border2); background: var(--bg2); color: var(--txt0); font: 12px Consolas, monospace; }
-        .rc-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+        .rc-actions { display: flex; gap: 8px; }
         .rc-btn {
-          flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-          height: 34px; padding: 0 12px; border-radius: var(--radius-md); cursor: pointer; white-space: nowrap;
-          background: var(--ui-neutral); border: 1px solid var(--border2); color: var(--txt0);
- font-weight: 600; font-size: var(--fs-15);
-          transition: background 0.15s, border-color 0.15s, transform 0.15s;
+          flex: 1 1 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+          height: 34px; padding: 0 10px; border-radius: var(--radius-md); cursor: pointer; white-space: nowrap;
+          background: transparent; border: 1px solid var(--border2); color: var(--txt0);
+          font-weight: 600; font-size: var(--fs-13);
+          transition: background 0.15s, border-color 0.15s, color 0.15s;
         }
-        .rc-btn:hover:not(:disabled) { background: var(--ui-neutral-hover); border-color: var(--border2); transform: translateY(-1px); }
-        .rc-btn:active:not(:disabled) { background: var(--ui-neutral-active); transform: translateY(0); }
+        .rc-btn:hover:not(:disabled) { background: var(--ui-neutral-hover); }
+        .rc-btn:active:not(:disabled) { background: var(--ui-neutral-active); }
         .rc-btn:disabled { opacity: 0.6; cursor: default; }
-        .rc-btn.primary { background: var(--ui-primary); border-color: var(--ui-primary); color: var(--ui-primary-text); }
-        .rc-btn.primary:hover:not(:disabled) { background: var(--ui-primary-hover); }
-        .rc-btn.primary:active:not(:disabled) { background: var(--ui-primary-active); }
-        /* One accent per card: purple, the colour of its main button (Compact, Share link);
-           green next to a purple button looked mixed */
-        .result-card { --rc-step: var(--step-compact); border-top-color: var(--rc-step); }
-        .result-card .rc-ok, .result-card.perfect .rc-title { color: var(--rc-step); }
-        .rc-btn.compact { color: var(--step-compact); border-color: rgba(163, 113, 247, 0.55); }
-        .rc-btn.compact:hover:not(:disabled) { background: rgba(163, 113, 247, 0.14); border-color: var(--step-compact); }
-        .result-card .rc-btn.primary { background: var(--ui-purple); border-color: var(--ui-purple); color: var(--ui-purple-text); }
-        .result-card .rc-btn.primary:hover:not(:disabled) { background: var(--ui-purple-hover); }
-        .result-card .rc-btn.primary:active:not(:disabled) { background: var(--ui-purple-active); }
+        /* Compact is always the purple step, outlined so it never fights the card's own colour */
+        .rc-btn.compact { color: var(--step-compact); border-color: color-mix(in srgb, var(--step-compact), transparent 50%); }
+        .rc-btn.compact:hover:not(:disabled) { background: color-mix(in srgb, var(--step-compact), transparent 86%); border-color: var(--step-compact); }
+        .rc-btn.primary { background: var(--ui-purple); border-color: var(--ui-purple); color: var(--ui-purple-text); }
+        .rc-btn.primary:hover:not(:disabled) { background: var(--ui-purple-hover); }
+        .rc-btn.primary:active:not(:disabled) { background: var(--ui-purple-active); }
         .rc-btn.copied { border-color: var(--grn-bright); color: var(--grn-bright); }
         .rc-btn.primary.copied { color: #fff; }
-        .result-card.narrow { padding: 9px 11px 11px; }
-        .result-card.narrow .rc-head { margin-bottom: 9px; }
-        .result-card.narrow .rc-stats { margin: 0 0 10px; }
-        .result-card.narrow .rc-delta { padding: 4px 8px; }
-        .result-card.narrow .rc-delta-sub { display: none; }
-        .result-card.narrow .rc-actions { flex-wrap: nowrap; gap: 6px; }
-        .result-card.narrow .rc-btn { flex: 1 1 auto; padding: 0 8px; font-size: var(--fs-13); gap: 5px; }
+        .result-card.narrow { padding: 10px 11px 11px; }
+        .result-card.narrow .rc-body { margin: 6px 0 10px; gap: 10px; }
+        .result-card.narrow .rc-big { font-size: 1.5rem; }
+        .result-card.narrow .rc-sketch { display: none; }
+        .result-card.narrow .rc-actions { gap: 6px; }
+        .result-card.narrow .rc-btn { padding: 0 6px; gap: 5px; }
         @media ${MOBILE_MQ} {
-          .result-card {
-            bottom: calc(var(--bottom-nav-height, 54px) + 8px);
-            width: calc(100% - 16px);
-            padding: 10px 12px;
-          }
-          /* 40 px hit area, the visible icon stays small */
-          .rc-close { width: 40px; height: 40px; margin: -10px -10px -10px 0; align-items: center; justify-content: center; }
-          .rc-actions {
-            gap: 6px;
-          }
-          .rc-btn {
-            min-height: 40px;
-            font-size: var(--fs-13);
-            padding: 0 10px;
-          }
+          .result-card { bottom: calc(var(--bottom-nav-height, 54px) + 8px); width: calc(100% - 16px); padding: 10px 12px 12px; }
+          .rc-close { width: 40px; height: 40px; margin: -12px -12px -12px 0; align-items: center; justify-content: center; }
+          .rc-actions { gap: 6px; }
+          .rc-btn { min-height: 40px; padding: 0 8px; }
         }
-        /* Phone: one row of numbers, the delta's "from -> to" line goes into its tooltip. */
-        @media (max-width: 480px) {
-          .result-card { bottom: calc(var(--bottom-nav-height, 54px) + 8px); padding: 9px 11px 11px; width: calc(100% - 16px); }
-          .rc-title { font-size: var(--fs-15); }
-          .rc-head { margin-bottom: 9px; }
-          .rc-stats { gap: 4px 14px; margin: 0 0 10px; flex-wrap: nowrap; }
-          .rc-val { font-size: 1.2rem; }
-          .rc-lbl { font-size: var(--fs-11); }
-          .rc-delta { padding: 4px 8px; }
-          .rc-delta-sub { display: none; }
-          .rc-btn { min-height: 40px; height: 40px; padding: 0 8px; font-size: var(--fs-13); gap: 5px; }
-        }
-        /* Phone sideways: the card sits between the edge tabs and the control column, one row of numbers */
         @media ${LANDSCAPE_MQ} {
-          .result-card { width: min(440px, calc(100% - 260px)); padding: 8px 12px 10px; }
-          .rc-head { margin-bottom: 8px; }
-          .rc-stats { gap: 4px 16px; margin: 0 0 8px; flex-wrap: nowrap; }
-          .rc-val { font-size: 1.2rem; }
-          .rc-lbl { font-size: var(--fs-11); }
-          .rc-delta { padding: 4px 8px; }
-          .rc-delta-sub { display: none; }
-          .rc-hint { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-          .rc-btn { height: 40px; padding: 0 8px; font-size: var(--fs-13); gap: 5px; }
+          .result-card { width: min(420px, calc(100% - 260px)); padding: 8px 12px 10px; }
+          .rc-body { margin: 4px 0 8px; }
+          .rc-big { font-size: 1.5rem; }
+          .rc-sketch { display: none; }
+          .rc-btn { height: 40px; padding: 0 8px; }
         }
       `}} />
     </div>

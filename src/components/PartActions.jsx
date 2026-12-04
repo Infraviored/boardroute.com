@@ -13,7 +13,7 @@ export function PartActions({ comp, onRotate, onEdit, onDelete, canRotate = true
         title={canRotate ? 'Turn the part by 90° (R)' : 'Turning works on the component side'}>
         <RotateCw size={15} /> <span>Rotate</span>
       </button>
-      <button type="button" onClick={() => onEdit(comp.id)} title="Edit pins, nets and outline">
+      <button type="button" onClick={() => onEdit(comp.id)} title="Edit pins, connections and outline">
         <Pencil size={14} /> <span>Edit</span>
       </button>
       <button type="button" className="danger" onClick={onDelete} title="Remove the part (Del)">

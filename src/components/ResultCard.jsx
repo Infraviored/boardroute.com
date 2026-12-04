@@ -35,7 +35,7 @@ export function ResultCard({ result, onClose, onCompact, onExport, onShare }) {
   const sizeLine = shrunk ? `${width} × ${height} holes, was ${start.width} × ${start.height}` : `${width} × ${height} holes`;
   const subLine = optimal ? 'Smallest possible board, proven'
     : mode === 'compact' ? (shrunk ? `No board can be smaller than ${bound} holes` : `No smaller layout this run · minimum ${bound} holes`)
-    : 'Every net is connected';
+    : 'Every connection is wired';
 
   // before/after sketch to scale: the old board dashed, the new one filled
   const sketch = shrunk && (() => {
@@ -89,7 +89,7 @@ export function ResultCard({ result, onClose, onCompact, onExport, onShare }) {
 
       <div className="rc-actions">
         {!optimal && (
-          <button className={`rc-btn compact ${mode === 'compact' ? 'again' : 'next'}`} onClick={onCompact}>
+          <button className={`rc-btn compact${mode === 'compact' ? ' again' : ''}`} onClick={onCompact}>
             <Minimize2 size={14} /> {mode === 'compact' ? 'Compact again' : 'Compact'}
           </button>
         )}
@@ -142,8 +142,7 @@ export function ResultCard({ result, onClose, onCompact, onExport, onShare }) {
         .rc-btn:hover:not(:disabled) { background: var(--ui-neutral-hover); }
         .rc-btn:active:not(:disabled) { background: var(--ui-neutral-active); }
         .rc-btn:disabled { opacity: 0.6; cursor: default; }
-        /* Compact is always the purple step, outlined so it never fights the card's own colour */
-                .rc-btn.primary { background: var(--ui-purple); border-color: var(--ui-purple); color: var(--ui-purple-text); }
+        .rc-btn.primary { background: var(--ui-purple); border-color: var(--ui-purple); color: var(--ui-purple-text); }
         .rc-btn.primary:hover:not(:disabled) { background: var(--ui-purple-hover); }
         .rc-btn.primary:active:not(:disabled) { background: var(--ui-purple-active); }
         .rc-btn.copied { border-color: var(--grn-bright); color: var(--grn-bright); }
@@ -174,7 +173,7 @@ export function ResultCard({ result, onClose, onCompact, onExport, onShare }) {
           .rc-lines { gap: 4px; }
           .rc-size { font-size: var(--fs-15); line-height: 1.25; }
           .rc-sub { font-size: var(--fs-13); color: color-mix(in srgb, var(--txt0), var(--txt1) 30%); line-height: 1.35; }
-          .rc-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+          .rc-actions { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
           .rc-btn { min-width: 0; padding: 0 4px; font-size: var(--fs-13); }
           .rc-btn svg { display: none; }
           .rc-btn.compact.again { color: var(--txt0); border-color: var(--border2); }

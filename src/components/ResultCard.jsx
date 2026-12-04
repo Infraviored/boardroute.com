@@ -104,13 +104,13 @@ export function ResultCard({ result, onClose, onCompact, onExport, onShare }) {
           font-family: 'Inter', system-ui, sans-serif;
         }
         @keyframes rc-in { from { opacity: 0; transform: translate(-50%, 16px); } to { opacity: 1; transform: translate(-50%, 0); } }
-        .rc-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+        .rc-head { display: flex; align-items: center; gap: 8px; min-width: 0; margin-bottom: 12px; }
         .rc-ok { color: var(--grn-bright); flex-shrink: 0; }
         .rc-title { font-weight: 600; font-size: var(--fs-15); color: var(--txt0); letter-spacing: -0.01em; }
         .rc-hint { font-size: var(--fs-12); line-height: 1.3; color: var(--txt1); flex: 1; min-width: 0; }
         .rc-close { background: none; border: none; color: var(--txt1); cursor: pointer; padding: 4px; border-radius: var(--radius-sm); display: flex; flex-shrink: 0; }
         .rc-close:hover { color: var(--txt0); background: var(--ui-ghost-hover); }
-        .rc-stats { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 22px; margin: 10px 0 12px; }
+        .rc-stats { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 22px; margin: 0 0 12px; }
         .rc-stat { display: flex; flex-direction: column; gap: 2px; }
         .rc-val { font-family: 'Outfit', sans-serif; font-weight: 600; font-size: 1.5rem; line-height: 1; color: var(--txt0); font-variant-numeric: tabular-nums; white-space: nowrap; }
         .rc-lbl { font-size: var(--fs-12); font-weight: 600; color: var(--txt1); white-space: nowrap; }
@@ -134,10 +134,9 @@ export function ResultCard({ result, onClose, onCompact, onExport, onShare }) {
         .rc-btn.primary { background: var(--ui-primary); border-color: var(--ui-primary); color: var(--ui-primary-text); }
         .rc-btn.primary:hover:not(:disabled) { background: var(--ui-primary-hover); }
         .rc-btn.primary:active:not(:disabled) { background: var(--ui-primary-active); }
-        /* The card takes the colour of the step that made it (top bar: Wire green, Compact purple);
-           the Compact button is always purple */
-        .result-card { --rc-step: var(--step-wire); border-top-color: var(--rc-step); }
-        .result-card.is-compact, .result-card.perfect { --rc-step: var(--step-compact); }
+        /* One accent per card: purple, the colour of its main button (Compact, Share link);
+           green next to a purple button looked mixed */
+        .result-card { --rc-step: var(--step-compact); border-top-color: var(--rc-step); }
         .result-card .rc-ok, .result-card.perfect .rc-title { color: var(--rc-step); }
         .rc-btn.compact { color: var(--step-compact); border-color: rgba(163, 113, 247, 0.55); }
         .rc-btn.compact:hover:not(:disabled) { background: rgba(163, 113, 247, 0.14); border-color: var(--step-compact); }
@@ -147,7 +146,8 @@ export function ResultCard({ result, onClose, onCompact, onExport, onShare }) {
         .rc-btn.copied { border-color: var(--grn-bright); color: var(--grn-bright); }
         .rc-btn.primary.copied { color: #fff; }
         .result-card.narrow { padding: 9px 11px 11px; }
-        .result-card.narrow .rc-stats { margin: 8px 0 10px; }
+        .result-card.narrow .rc-head { margin-bottom: 9px; }
+        .result-card.narrow .rc-stats { margin: 0 0 10px; }
         .result-card.narrow .rc-delta { padding: 4px 8px; }
         .result-card.narrow .rc-delta-sub { display: none; }
         .result-card.narrow .rc-actions { flex-wrap: nowrap; gap: 6px; }
@@ -173,7 +173,8 @@ export function ResultCard({ result, onClose, onCompact, onExport, onShare }) {
         @media (max-width: 480px) {
           .result-card { bottom: calc(var(--bottom-nav-height, 54px) + 8px); padding: 9px 11px 11px; width: calc(100% - 16px); }
           .rc-title { font-size: var(--fs-15); }
-          .rc-stats { gap: 4px 14px; margin: 8px 0 10px; flex-wrap: nowrap; }
+          .rc-head { margin-bottom: 9px; }
+          .rc-stats { gap: 4px 14px; margin: 0 0 10px; flex-wrap: nowrap; }
           .rc-val { font-size: 1.2rem; }
           .rc-lbl { font-size: var(--fs-11); }
           .rc-delta { padding: 4px 8px; }
@@ -183,7 +184,8 @@ export function ResultCard({ result, onClose, onCompact, onExport, onShare }) {
         /* Phone sideways: the card sits between the edge tabs and the control column, one row of numbers */
         @media ${LANDSCAPE_MQ} {
           .result-card { width: min(440px, calc(100% - 260px)); padding: 8px 12px 10px; }
-          .rc-stats { gap: 4px 16px; margin: 6px 0 8px; flex-wrap: nowrap; }
+          .rc-head { margin-bottom: 8px; }
+          .rc-stats { gap: 4px 16px; margin: 0 0 8px; flex-wrap: nowrap; }
           .rc-val { font-size: 1.2rem; }
           .rc-lbl { font-size: var(--fs-11); }
           .rc-delta { padding: 4px 8px; }

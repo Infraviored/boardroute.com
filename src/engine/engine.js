@@ -675,14 +675,14 @@ export class AutorouterEngine {
     initializeBoard(compDefs) {
         this.components = placeInitial(compDefs, 0, 0);
         this.wires = [];
-        this.notify();
+        this.changed(); // a new board: the UI drops anything tied to the old one (result card)
     }
 
     mergeBoard(compDefs) {
         if (!compDefs || compDefs.length === 0) {
             this.components = [];
             this.wires = [];
-            this.notify();
+            this.changed();
             return;
         }
 

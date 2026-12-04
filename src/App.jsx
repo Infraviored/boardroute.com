@@ -795,6 +795,7 @@ const [board, setBoard] = useState(() => {
   // after a whole board was put on the engine (example, share link, saved circuit)
   const boardLoaded = useCallback((step, { title = null, current = null } = {}) => {
     setNotice(null);
+    setResultCard(null); // its numbers belong to the board that was there
     setExampleTitle(title);
     setCloudCurrent(current);
     setQuietHints(step >= 2);

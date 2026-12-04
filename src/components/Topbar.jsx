@@ -538,6 +538,9 @@ export function Topbar({
           .flow-btn.processing, .flow-btn.processing::before { animation: none; }
         }
 
+        /* the track clips its steps: draw the keyboard focus ring inside the button */
+        .workflow-track .flow-btn:focus-visible { outline-offset: -4px !important; }
+
         .flow-btn.completed svg { color: var(--flow-color); opacity: 0.9; }
         .flow-btn.next svg, .flow-btn.processing svg {
           color: var(--flow-color);
@@ -771,23 +774,18 @@ export function Topbar({
             column-gap: 4px;
             padding: max(4px, env(safe-area-inset-top, 0px)) max(2px, env(safe-area-inset-right, 0px)) 4px max(6px, env(safe-area-inset-left, 0px)) !important;
           }
-          #topbar .logo { font-size: 15px; padding: 0 !important; margin-right: 0; width: clamp(112px, 33vw, 140px) !important; }
           /* both pictures scale with the logo's width (as on the desktop) */
-          #topbar .logo { gap: 1.5%; align-items: flex-end; }
+          #topbar .logo { font-size: 15px; padding: 0 !important; margin-right: 0; width: clamp(104px, 30vw, 140px) !important; gap: 1.5%; align-items: flex-end; }
           #topbar .logo .logo-board { width: 56.5%; height: auto; }
           #topbar .logo .logo-route { width: 42%; height: auto; margin-bottom: 4.8%; }
           #topbar .workflow-track { grid-column: 2; grid-row: 1; }
-          #topbar .workflow-track .flow-btn { min-height: 31px; padding: 0 6px 0 16px; gap: 0; font-size: var(--fs-13); }
+          #topbar .workflow-track .flow-btn { min-height: 31px; padding: 0 4px 0 16px; gap: 0; font-size: var(--fs-13); }
           #topbar .workflow-track .flow-btn:first-child { padding-left: 8px; }
           #topbar .workflow-track .flow-btn svg { display: none; }
-          /* the menu: just its three dots, no box, so the steps get the room */
-          /* the steps sit 3 px apart: a slanted gap along each chevron cuts the colour bar */
+          /* the steps overlap by 7 px: a slanted gap along each chevron would cut the colour bar */
           #topbar .workflow-track .flow-btn:not(:first-child) { margin-left: -7px; }
-          /* the menu: just its three dots, narrow and close to the steps; the room goes to the logo */
+          /* the menu: just its three dots, no box, narrow and close to the steps; the room goes to the logo */
           #topbar .mobile-more-btn { grid-column: 3; grid-row: 1; margin: -4px 0; width: 40px; height: 42px; min-width: 40px; padding: 0; background: none; border: 0; }
-          #topbar { column-gap: 4px; }
-          #topbar .logo { width: clamp(104px, 30vw, 140px) !important; }
-          #topbar .workflow-track .flow-btn { padding-right: 4px; }
           /* a locked step still hints at its own colour: a faint top bar and tint, the label
              readable but secondary (not the near-invisible grey of index.css) */
           #topbar .workflow-track .flow-btn:disabled:not(.processing):not(.completed) {

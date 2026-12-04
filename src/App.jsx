@@ -1314,10 +1314,9 @@ const [board, setBoard] = useState(() => {
                although the page does not reach under it (tabs came out three times as tall) */
             --sab: min(env(safe-area-inset-bottom, 0px), 14px);
             --mtab-h: 40px;
-            /* what lies over the bottom of the canvas: result card, part actions, progress bar
-               keep clear of it. The tabs are 40 px, the floating button pill (PcbCanvas) sits
-               8 px above them and is 44 px tall */
-            --bottom-nav-height: calc(92px + var(--sab));
+            /* what lies over the bottom of the canvas: the Parts / Inspector tabs. The result card
+               rests just above them; the button pill (PcbCanvas) then moves up above the card */
+            --bottom-nav-height: calc(var(--mtab-h) + var(--sab));
           }
           .mobile-edge { display: none !important; }
           .msheet-tab {

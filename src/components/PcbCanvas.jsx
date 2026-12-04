@@ -556,6 +556,37 @@ export function PcbCanvas({
     useEffect(() => { targetBoundsRef.current = bounds; }, [bounds]);
 
 
+    // Touch: holding a board button (~450 ms) shows its title in a bubble (there is no hover on a
+    // phone); the press that showed it does not also trigger the button.
+    const ctlHold = useRef({ timer: 0, hide: 0, x: 0, y: 0, fired: false, touch: false });
+    const [ctlHint, setCtlHint] = useState(null);
+    const ctlRelease = useCallback(() => {
+        const h = ctlHold.current;
+        clearTimeout(h.timer);
+        if (h.fired) { clearTimeout(h.hide); h.hide = setTimeout(() => setCtlHint(null), 150); }
+    }, []);
+    const ctlPress = useCallback((e) => {
+        const h = ctlHold.current;
+        h.touch = e.pointerType === 'touch';
+        h.fired = false;
+        clearTimeout(h.timer); clearTimeout(h.hide);
+        const btn = e.target.closest?.('.cbtn');
+        if (!h.touch || !btn || !btn.title) return;
+        h.x = e.clientX; h.y = e.clientY;
+        const bar = e.currentTarget;
+        h.timer = setTimeout(() => {
+            h.fired = true;
+            const b = btn.getBoundingClientRect(), r = bar.getBoundingClientRect();
+            setCtlHint({ text: btn.title, x: b.left + b.width / 2 - r.left });
+            clearTimeout(h.hide); h.hide = setTimeout(() => setCtlHint(null), 1500);
+        }, 450);
+    }, []);
+    const ctlMove = useCallback((e) => {
+        const h = ctlHold.current;
+        if (h.timer && Math.hypot(e.clientX - h.x, e.clientY - h.y) > 10) { clearTimeout(h.timer); h.timer = 0; }
+    }, []);
+    useEffect(() => () => { clearTimeout(ctlHold.current.timer); clearTimeout(ctlHold.current.hide); }, []);
+
     const updatePhysics = useCallback((time) => {
         if (!svgRef.current) return;
         if (!lastTimeRef.current) lastTimeRef.current = time;
@@ -900,7 +931,11 @@ export function PcbCanvas({
             </svg>
 
             {solder && <div className="side-badge">Solder side, mirrored like the board turned over, view only</div>}
-            <div className="canvas-controls" onPointerDown={(e) => e.stopPropagation()} onMouseDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()}>
+            <div className="canvas-controls" onPointerDown={(e) => { e.stopPropagation(); ctlPress(e); }} onMouseDown={(e) => e.stopPropagation()} onPointerUp={(e) => { e.stopPropagation(); ctlRelease(); }}
+                onPointerMove={ctlMove} onPointerCancel={ctlRelease} onPointerLeave={ctlRelease}
+                onClickCapture={(e) => { if (ctlHold.current.fired) { e.preventDefault(); e.stopPropagation(); ctlHold.current.fired = false; } }}
+                onContextMenu={(e) => { if (ctlHold.current.touch) e.preventDefault(); }}>
+                {ctlHint && <div className="cbtn-hint" role="status" style={{ '--hint-x': `${ctlHint.x}px` }}>{ctlHint.text}</div>}
                 <button className={`cbtn coords-btn ${boardView?.showCoords ? 'on' : ''}`} onClick={onToggleCoords} title={boardView?.showCoords ? 'Hide hole coordinates (H)' : 'Show hole coordinates (H); board size and numbering: Export'}>
                     <Hash size={18} />
                 </button>
@@ -931,6 +966,8 @@ export function PcbCanvas({
                 .holes-layer { position: absolute; inset: 0; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Crect width='28' height='28' fill='%231a1208'/%3E%3Ccircle cx='14' cy='14' r='6.16' fill='%23b87333'/%3E%3Ccircle cx='14' cy='14' r='2.52' fill='%230d0a06'/%3E%3C/svg%3E"); background-repeat: repeat; pointer-events: none; }
                 .holes-layer.dim { opacity: .35; }
                 .vignette-layer { position: absolute; inset: 0; pointer-events: none; }
+                .cbtn-hint { position: absolute; right: 0; bottom: calc(100% + 8px); width: max-content; max-width: min(240px, calc(100vw - 16px)); padding: 7px 11px; border-radius: 9px; background: var(--bg4); color: var(--txt0); border: 1px solid var(--border2); box-shadow: 0 6px 20px rgba(0,0,0,.55); font-size: var(--fs-13); line-height: 1.3; pointer-events: none; animation: cbtn-hint-in .12s ease-out; z-index: 3; }
+                @keyframes cbtn-hint-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
                 .canvas-controls { position: absolute; right: 20px; bottom: 20px; display: flex; flex-direction: column; gap: 8px; z-index: 10; transition: bottom 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
                 .canvas-container.pb-active .canvas-controls { bottom: calc(20px + var(--pb-height)); }
                 .cbtn.coords-btn.on { color: var(--ui-accent-hover); border-color: rgba(208, 138, 62,.6); }

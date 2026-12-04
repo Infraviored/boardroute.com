@@ -983,6 +983,8 @@ export function PcbCanvas({
                      a panel still shown afterwards gets the pill floating above it */
                   #ca-col:has(#proc-bar.shown) .canvas-controls { bottom: calc(var(--pb-h, 0px) + 8px); }
                   .canvas-container.pb-active .canvas-controls { display: none; }
+                  /* a result card over the bottom: the pill sits at the right just above it */
+                  #ca-col:has(.result-card) .canvas-controls { bottom: calc(var(--bottom-nav-height, 0px) + 8px + var(--rc-h, 136px) + 8px); }
                 }
             `}} />
         </div>

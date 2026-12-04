@@ -51,9 +51,9 @@ export function ProcessingBar({ status, bestSnapshot, onGoodEnough }) {
     );
   };
 
-  // "Compacting… best 6×10 = 60 holes": the best gets a line of its own on phones upright
+  // "Compacting: best 6×10 = 60 holes": the best gets a line of its own on phones upright
   const titleParts = (t) => {
-    const m = /^(.*?…)\s+best\s+(.+)$/.exec(t);
+    const m = /^(.*?):\s+best\s+(.+)$/.exec(t);
     return m ? <><span className="pb-head">{m[1]}</span> <span className="pb-best">best {m[2]}</span></> : t;
   };
 
@@ -377,6 +377,11 @@ export function ProcessingBar({ status, bestSnapshot, onGoodEnough }) {
           .pb-left > .pb-title { font-size: 1rem; line-height: 1.3; }
           .pb-title .pb-best { display: block; margin-top: 4px; font-size: var(--fs-15); font-weight: 600; color: var(--acc-hover, var(--acc)); }
           .pb-title .pb-best::first-letter { text-transform: uppercase; }
+          /* the current best as a small picture at the right of the title, no label */
+          #proc-bar .pb-preview { display: flex !important; position: absolute; top: 12px; right: 14px; width: 104px; gap: 0; }
+          #proc-bar .pb-preview-label { display: none; }
+          #proc-bar .pb-preview-wrap { height: 60px; }
+          #proc-bar:has(.pb-preview) .pb-left > .pb-title { padding-right: 116px; min-height: 60px; }
           .pb-left:has(.pb-best) .active-metrics .res-item:first-child { display: none; }
           .pb-left > .pb-btn-glass { order: 99; width: 100%; min-height: 42px; height: 42px; margin: 2px 0 0; font-size: var(--fs-15); }
           .active-metrics { gap: 18px; padding: 0; flex-wrap: wrap; }

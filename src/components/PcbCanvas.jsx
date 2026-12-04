@@ -950,13 +950,12 @@ export function PcbCanvas({
                   .canvas-controls, .canvas-container.pb-active .canvas-controls { right: max(40px, calc(14px + env(safe-area-inset-right))); grid-template-columns: repeat(2, 44px); }
                 }
                 /* phone upright: coordinates, solder side and fit float as one horizontal pill
-                   centred just above the Parts and Inspector tabs (App);
+                   at the right, just above the Inspector tab (App);
                    zooming is a pinch. Absolute in the canvas, never fixed (a transformed ancestor
                    made fixed elements drift on Android Chrome). */
                 @media ${PORTRAIT_MQ} {
                   .canvas-controls, .canvas-container.pb-active .canvas-controls {
-                    top: auto; right: auto; left: 50%; bottom: calc(48px + var(--sab, 0px));
-                    transform: translateX(-50%);
+                    top: auto; left: auto; right: 6px; bottom: calc(48px + var(--sab, 0px));
                     display: flex; flex-direction: row; gap: 2px; padding: 3px;
                     background: color-mix(in srgb, var(--bg2), transparent 6%);
                     border: 1px solid var(--border2); border-radius: 13px;

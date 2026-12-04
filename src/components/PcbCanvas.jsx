@@ -42,7 +42,7 @@ function dockInset(svg, withPill = true) {
     if (!svg || !isPortraitPhone()) return 0;
     const bottom = svg.getBoundingClientRect().bottom;
     let inset = 0;
-    for (const el of document.querySelectorAll(withPill ? '.msheet-tab:not(.ride), .canvas-container .canvas-controls' : '.msheet-tab:not(.ride)')) {
+    for (const el of document.querySelectorAll(withPill ? '.msheet-tab, .canvas-container .canvas-controls' : '.msheet-tab')) {
         const r = el.getBoundingClientRect();
         if (r.height) inset = Math.max(inset, bottom - r.top + 6);
     }

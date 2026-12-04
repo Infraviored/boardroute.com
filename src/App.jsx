@@ -25,7 +25,7 @@ import { scoreState } from './engine/metrics.js';
 import { netCompletion } from './engine/net-completion.js';
 import { useBoardView } from './hooks/useBoardView.js';
 import { normalizeBoardView, photoTurn } from './engine/render-utils.js';
-import { ChevronLeft, ChevronRight, ChevronUp } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ChevronUp, Cpu, SlidersHorizontal } from 'lucide-react';
 import { MOBILE_MQ, PORTRAIT_MQ, isMobile, isPortraitPhone } from './mobile.js';
 import { exampleLayout } from './example-layout.js';
 
@@ -1146,15 +1146,14 @@ const [board, setBoard] = useState(() => {
       <button className={`mobile-edge right ${mobileDrawer ? 'hide' : ''}`} onClick={() => setMobileDrawer('inspector')} aria-label="Open inspector">
         <span>Inspector</span><ChevronLeft size={14} />
       </button>
-      {/* phone upright: Parts (bottom left) and Inspector (bottom right) are the top edges of
-          their sheets peeking out of the bottom of the screen; tapping one pulls its sheet up and
-          both tabs ride on top of it (tapping the open one, or the dimmed board, closes it). The
-          board buttons float separately over the board (PcbCanvas). */}
+      {/* phone upright: a bottom bar with Parts and Inspector. It never moves; a tap opens that
+          sheet above the bar (tapping the open tab, or the dimmed board, closes it). The board
+          buttons float separately over the board (PcbCanvas). */}
       {[['parts', 'Parts', board.components.length], ['inspector', 'Inspector', 0]].map(([key, label, count]) => (
-        <button key={key} type="button" className={`msheet-tab ${key} ${mobileDrawer ? 'ride' : ''} ${mobileDrawer === key ? 'on' : ''}`}
+        <button key={key} type="button" className={`msheet-tab ${key} ${mobileDrawer === key ? 'on' : ''}`}
           onClick={() => setMobileDrawer(d => d === key ? null : key)} aria-expanded={mobileDrawer === key}
           aria-label={mobileDrawer === key ? `Close ${label.toLowerCase()}` : `Open ${label.toLowerCase()}`}>
-          <span className="msheet-label">{label}{count > 0 && <span className="msheet-count">{count}</span>}<ChevronUp size={16} className="msheet-chev" aria-hidden="true" /></span>
+          <span className="msheet-label">{key === 'parts' ? <Cpu size={17} className="msheet-icon" aria-hidden="true" /> : <SlidersHorizontal size={17} className="msheet-icon" aria-hidden="true" />}{label}{count > 0 && <span className="msheet-count">{count}</span>}<ChevronUp size={16} className="msheet-chev" aria-hidden="true" /></span>
         </button>
       ))}
       <ExamplesOverlay isOpen={!!examplesOpen} firstVisit={examplesOpen === 'first'} examples={examples} onClose={closeExamples} onSelect={loadExample} />
@@ -1316,52 +1315,64 @@ const [board, setBoard] = useState(() => {
             /* the bottom safe area, capped: Chrome on Android reports ~50 px for its own nav bar
                although the page does not reach under it (tabs came out three times as tall) */
             --sab: min(env(safe-area-inset-bottom, 0px), 14px);
-            --mtab-h: 40px;
+            --mtab-h: 46px;
             /* what lies over the bottom of the canvas: the Parts / Inspector tabs. The result card
                rests just above them; the button pill (PcbCanvas) then moves up above the card */
             --bottom-nav-height: calc(var(--mtab-h) + var(--sab));
           }
           .mobile-edge { display: none !important; }
+          /* the bottom bar: a full-width navigation bar, square-edged and flush with the screen
+             (the cards above it are rounded floating panels, so the two never look alike). It
+             never moves: a sheet opens on top of it, and the open tab takes the sheet's colour
+             with an accent line on top, so it reads as the tab of that sheet. */
           .msheet-tab {
             display: flex; align-items: center; justify-content: center;
             position: fixed; bottom: 0; z-index: 160;
-            width: calc(50% - 6px - 2px);
+            width: 50%;
             height: calc(var(--mtab-h) + var(--sab));
             padding: 0 12px var(--sab);
-            background: var(--bg2); color: var(--txt0);
-            border: 1px solid var(--border2); border-bottom: 0; border-radius: 10px 10px 0 0;
-            box-shadow: 0 -4px 14px rgba(0,0,0,.4);
+            background: var(--bg0); color: var(--txt1);
+            border: 0; border-top: 1px solid var(--border2); border-radius: 0;
+            box-shadow: inset 0 3px 0 transparent;
             font-size: var(--fs-15); font-weight: 600; cursor: pointer;
             -webkit-tap-highlight-color: transparent;
-            transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), height 0.28s, padding 0.28s, background-color .2s, color .2s;
+            transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), background-color .2s, color .2s, box-shadow .2s;
           }
-          /* two browser-like tabs side by side, together the full width */
-          .msheet-tab.parts { left: 6px; }
-          .msheet-tab.inspector { right: 6px; }
-          .msheet-label { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
-          .msheet-count { font-size: var(--fs-11); color: var(--txt2); }
-          .msheet-chev { color: var(--txt1); transition: transform .28s; }
+          .msheet-tab.parts { left: 0; }
+          .msheet-tab.inspector { right: 0; border-left: 1px solid var(--border); }
+          .msheet-label { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+          .msheet-icon { flex-shrink: 0; }
+          .msheet-count { font-size: var(--fs-12); font-weight: 600; color: var(--txt1); background: var(--bg4); border-radius: 9px; padding: 1px 7px; }
+          .msheet-chev { color: var(--txt2); transition: transform .28s; }
           .msheet-tab:active { background: var(--bg3); }
-          /* a sheet is open: both tabs sit on its top edge; the other one reads as a tab behind */
-          .msheet-tab.ride {
-            height: var(--mtab-h); padding-bottom: 0;
-            transform: translateY(calc(1px - var(--sheet-h)));
-            box-shadow: none;
-          }
-          .msheet-tab.ride:not(.on) { background: var(--bg3); color: var(--txt1); }
+          .msheet-tab.on { background: var(--bg2); color: var(--txt0); box-shadow: inset 0 3px 0 var(--acc); }
+          .msheet-tab.on .msheet-icon, .msheet-tab.on .msheet-chev { color: var(--acc); }
           .msheet-tab.on .msheet-chev { transform: rotate(180deg); }
-          .mobile-drawer-backdrop { bottom: 0; }
+          .mobile-drawer-backdrop { bottom: var(--bottom-nav-height); }
           #lsb, #rsb {
             top: auto !important;
-            bottom: 0 !important;
+            bottom: var(--bottom-nav-height) !important;
             left: 0 !important; right: 0 !important;
             width: 100% !important;
             height: var(--sheet-h) !important;
             border: 1px solid var(--border2) !important; border-bottom: 0 !important;
             border-radius: 14px 14px 0 0 !important;
-            padding-bottom: var(--sab);
-            transform: translateY(calc(100% + 60px)) !important;
+            padding-bottom: 0;
+            z-index: 150;
+            transform: translateY(calc(100% + var(--bottom-nav-height) + 60px)) !important;
           }
+          /* a visible grip at the top of each sheet (stays put while the sheet scrolls) */
+          #lsb::before, #rsb::before {
+            content: ''; display: block; flex: none; position: sticky; top: 0; z-index: 5;
+            height: 18px; border-radius: 14px 14px 0 0;
+            background-image: linear-gradient(rgba(255,255,255,.28), rgba(255,255,255,.28));
+            background-size: 40px 4px; background-repeat: no-repeat; background-position: center 7px;
+            background-color: var(--bg2);
+          }
+          /* the two lower buttons of the Circuit card are quiet, half a row each */
+          #lsb .cc-actions .cc-btn.wide { flex: 1 1 calc(50% - 3px); min-width: 0; font-size: var(--fs-13); font-weight: 500; background: transparent; border-color: var(--border); color: var(--txt1); }
+          /* the pencil only on the part that is selected; the Inspector has the same action */
+          #lsb .comp-card:not(.sel) .edit-mini-btn { display: none; }
           #lsb.mobile-open, #rsb.mobile-open { transform: translateY(0) !important; }
           /* the sheet scrolls as a whole (the parts list does not get squeezed to two rows); no
              head: its tab on top and the dimmed board close it */

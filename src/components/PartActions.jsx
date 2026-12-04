@@ -1,6 +1,6 @@
 import React from 'react';
 import { RotateCw, Pencil, Trash2 } from 'lucide-react';
-import { MOBILE_MQ, LANDSCAPE_MQ } from '../mobile.js';
+import { MOBILE_MQ, LANDSCAPE_MQ, PORTRAIT_MQ } from '../mobile.js';
 
 // Rotate / Edit / Delete for the selected part: what R, the pencil in the Parts list and Del do,
 // as buttons for touch. variant "float": a bar over the bottom-left of the canvas (phones only);
@@ -48,6 +48,10 @@ export function PartActions({ comp, onRotate, onEdit, onDelete, canRotate = true
           .part-actions.float button { flex: none; height: 44px; padding: 0 10px; font-size: var(--fs-12); background: transparent; border-color: transparent; }
           /* above the result card */
           #ca-col:has(.result-card) .part-actions.float { bottom: calc(var(--rc-h, 136px) + 18px + var(--bottom-nav-height, 0px)); }
+        }
+        /* a narrow phone: the bar must end before the board-button pill at the right */
+        @media ${PORTRAIT_MQ} and (max-width: 400px) {
+          .part-actions.float button { padding: 0 5px; }
         }
         @media ${LANDSCAPE_MQ} {
           #ca-col:has(.result-card) .part-actions.float { bottom: calc(var(--rc-h, 136px) + 18px + var(--bottom-nav-height, 0px)); }

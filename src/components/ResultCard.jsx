@@ -110,7 +110,7 @@ export function ResultCard({ result, onClose, onCompact, onExport, onShare }) {
           padding: 12px 14px 14px; border-radius: var(--radius-xl);
           background: var(--glass-bg); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
           border: 1px solid var(--glass-border);
-          box-shadow: var(--shadow-premium), inset 0 2px 0 -0.5px color-mix(in srgb, var(--rc-step), transparent 30%);
+          box-shadow: var(--shadow-premium);
           animation: rc-in 0.35s cubic-bezier(0.16, 1, 0.3, 1);
           font-family: 'Inter', system-ui, sans-serif;
         }
@@ -118,8 +118,8 @@ export function ResultCard({ result, onClose, onCompact, onExport, onShare }) {
         .result-card.is-compact { --rc-step: var(--step-compact); }
         @keyframes rc-in { from { opacity: 0; transform: translate(-50%, 16px); } to { opacity: 1; transform: translate(-50%, 0); } }
         .rc-head { display: flex; align-items: center; gap: 7px; min-width: 0; }
-        .rc-ok { color: var(--rc-step); flex-shrink: 0; }
-        .rc-title { flex: 1; font-weight: 600; font-size: var(--fs-13); color: var(--rc-step); letter-spacing: 0.01em; }
+        .rc-ok { color: var(--txt1); flex-shrink: 0; }
+        .rc-title { flex: 1; font-weight: 600; font-size: var(--fs-13); color: var(--txt1); letter-spacing: 0.01em; }
         .rc-close { background: none; border: none; color: var(--txt1); cursor: pointer; padding: 4px; margin: -4px -6px -4px 0; border-radius: var(--radius-sm); display: flex; flex-shrink: 0; }
         .rc-close:hover { color: var(--txt0); background: var(--ui-ghost-hover); }
         .rc-body { display: flex; align-items: center; gap: 14px; margin: 8px 0 14px; min-width: 0; }
@@ -168,13 +168,13 @@ export function ResultCard({ result, onClose, onCompact, onExport, onShare }) {
         @media ${PORTRAIT_MQ} {
           .result-card { padding: 10px 14px 14px; }
           .rc-head { min-height: 32px; }
-          .rc-title { font-size: var(--fs-15); }
-          .rc-ok { width: 18px; height: 18px; }
+          .rc-title { font-size: var(--fs-13); }
+          .rc-ok { width: 16px; height: 16px; }
           .rc-close { width: 32px; height: 32px; margin: -2px -6px -2px 0; border-radius: 50%; background: var(--ui-ghost-hover); color: var(--txt0); align-items: center; justify-content: center; }
           .rc-body { margin: 6px 0 14px; gap: 16px; }
-          .rc-big { font-size: 2.2rem; }
+          .rc-big { font-size: 1.65rem; }
           .rc-lines { gap: 4px; }
-          .rc-size { font-size: 16px; line-height: 1.25; }
+          .rc-size { font-size: var(--fs-15); line-height: 1.25; }
           .rc-sub { font-size: var(--fs-13); color: color-mix(in srgb, var(--txt0), var(--txt1) 30%); line-height: 1.35; }
           .rc-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
           .rc-btn { min-width: 0; padding: 0 4px; font-size: var(--fs-13); }

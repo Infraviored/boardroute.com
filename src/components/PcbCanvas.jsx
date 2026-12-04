@@ -119,7 +119,9 @@ export function PcbCanvas({
     const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
     const [routingPos, setRoutingPos] = useState(null); // Local mouse tracking for routing
 
-    const hasInitializedFit = useRef(!!localStorage.getItem('pcb_camera_state'));
+    // a reload keeps the saved camera, except on a phone held upright: there the board is fitted
+    // to the screen (a camera saved before a rotation or a layout change left it small and off-centre)
+    const hasInitializedFit = useRef(!!localStorage.getItem('pcb_camera_state') && !isPortraitPhone());
 
     // Pan/zoom never re-render React: applyCamera writes the transform, the hole-grid background
     // and the vignette straight to the DOM, and commits the camera to React state only once the

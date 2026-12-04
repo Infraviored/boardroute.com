@@ -1312,8 +1312,11 @@ const [board, setBoard] = useState(() => {
         @media ${PORTRAIT_MQ} {
           :root {
             --sheet-h: min(70dvh, 620px);
+            /* the bottom safe area, capped: Chrome on Android reports ~50 px for its own nav bar
+               although the page does not reach under it (tabs came out three times as tall) */
+            --sab: min(env(safe-area-inset-bottom, 0px), 14px);
             /* what lies over the bottom of the canvas: result card, part actions keep clear of it */
-            --bottom-nav-height: calc(40px + env(safe-area-inset-bottom, 0px));
+            --bottom-nav-height: calc(40px + var(--sab));
           }
           .mobile-edge { display: none !important; }
           .mobile-tabbar {
@@ -1321,7 +1324,7 @@ const [board, setBoard] = useState(() => {
             pointer-events: none;
             transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
           }
-          .mobile-tabbar.open { transform: translateY(calc(env(safe-area-inset-bottom, 0px) - var(--sheet-h))); }
+          .mobile-tabbar.open { transform: translateY(calc(var(--sab) - var(--sheet-h))); }
           .mdock-row {
             display: flex; align-items: flex-end; gap: 6px;
             padding: 0 max(8px, env(safe-area-inset-right, 0px)) 0 max(8px, env(safe-area-inset-left, 0px));
@@ -1329,8 +1332,8 @@ const [board, setBoard] = useState(() => {
           .mtab {
             pointer-events: auto;
             display: flex; align-items: center; gap: 6px;
-            height: calc(40px + env(safe-area-inset-bottom, 0px));
-            padding: 0 14px env(safe-area-inset-bottom, 0px);
+            height: calc(40px + var(--sab));
+            padding: 0 14px var(--sab);
             border-radius: 12px 12px 0 0; border: 1px solid var(--border2); border-bottom: 0;
             background: var(--bg3); color: var(--txt1);
             box-shadow: 0 -4px 14px rgba(0,0,0,.35);
@@ -1341,7 +1344,7 @@ const [board, setBoard] = useState(() => {
           .mtab-count { font-size: var(--fs-11); color: var(--txt2); font-weight: 600; }
           .mdock-tools {
             margin-left: auto; pointer-events: auto;
-            padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+            padding-bottom: calc(6px + var(--sab));
             transition: opacity .2s;
           }
           .mobile-tabbar.open .mdock-tools { opacity: 0; pointer-events: none; }
@@ -1354,7 +1357,7 @@ const [board, setBoard] = useState(() => {
             height: var(--sheet-h) !important;
             border: 1px solid var(--border2) !important; border-bottom: 0 !important;
             border-radius: 14px 14px 0 0 !important;
-            padding-bottom: env(safe-area-inset-bottom, 0px);
+            padding-bottom: var(--sab);
             transform: translateY(calc(100% + 60px)) !important;
           }
           #lsb.mobile-open, #rsb.mobile-open { transform: translateY(0) !important; }

@@ -54,7 +54,7 @@ export function ProcessingBar({ status, bestSnapshot, onGoodEnough }) {
   // "Compacting: best 6×10 = 60 holes": the best gets a line of its own on phones upright
   const titleParts = (t) => {
     const m = /^(.*?):\s+best\s+(.+)$/.exec(t);
-    return m ? <><span className="pb-head">{m[1]}</span> <span className="pb-best">best {m[2]}</span></> : t;
+    return m ? <><span className="pb-head">{m[1]}<span className="pb-colon">:</span></span> <span className="pb-best">best {m[2]}</span></> : t;
   };
 
   const isShown = active || !!results;
@@ -381,6 +381,7 @@ export function ProcessingBar({ status, bestSnapshot, onGoodEnough }) {
           .pb-left > .pb-title { font-size: 1.0625rem; line-height: 1.25; }
           .pb-title .pb-best { display: block; margin-top: 3px; font-size: var(--fs-15); font-weight: 600; color: var(--acc-hover, var(--acc)); }
           .pb-title .pb-best::first-letter { text-transform: uppercase; }
+          .pb-title .pb-colon { display: none; }
           /* the current best: a real picture (about 112 x 96) in a little frame, no label */
           #proc-bar .pb-preview { display: flex !important; position: absolute; top: 12px; right: 16px; width: 112px; gap: 0; }
           #proc-bar .pb-preview-label { display: none; }

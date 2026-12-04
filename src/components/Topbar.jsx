@@ -525,10 +525,10 @@ export function Topbar({
           animation: flow-run-pulse 1.6s ease-in-out infinite;
         }
         .flow-btn.processing::before { animation: flow-run-bar 1.6s ease-in-out infinite; }
-        /* the running step breathes in its own colour: bar, tint and text together */
+        /* the running step breathes in its own colour: bar and tint (the text stays white) */
         @keyframes flow-run-pulse {
-          0%, 100% { background-image: linear-gradient(color-mix(in srgb, var(--flow-color), transparent 93%), color-mix(in srgb, var(--flow-color), transparent 93%)); color: var(--txt0); }
-          50% { background-image: linear-gradient(color-mix(in srgb, var(--flow-color), transparent 78%), color-mix(in srgb, var(--flow-color), transparent 78%)); color: color-mix(in srgb, var(--flow-color), white 35%); }
+          0%, 100% { background-image: linear-gradient(color-mix(in srgb, var(--flow-color), transparent 93%), color-mix(in srgb, var(--flow-color), transparent 93%)); }
+          50% { background-image: linear-gradient(color-mix(in srgb, var(--flow-color), transparent 78%), color-mix(in srgb, var(--flow-color), transparent 78%)); }
         }
         @keyframes flow-run-bar {
           0%, 100% { opacity: 0.45; box-shadow: none; }

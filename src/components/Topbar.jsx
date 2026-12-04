@@ -754,9 +754,9 @@ export function Topbar({
           }
           #topbar .logo { font-size: 15px; padding: 0 !important; margin-right: 0; width: clamp(112px, 33vw, 140px) !important; }
           /* both pictures scale with the logo's width (as on the desktop) */
-          #topbar .logo { gap: 1.5%; align-items: center; }
+          #topbar .logo { gap: 1.5%; align-items: flex-end; }
           #topbar .logo .logo-board { width: 56.5%; height: auto; }
-          #topbar .logo .logo-route { width: 42%; height: auto; margin-bottom: 0; margin-top: 4%; }
+          #topbar .logo .logo-route { width: 42%; height: auto; margin-bottom: 4.8%; }
           #topbar .workflow-track { grid-column: 2; grid-row: 1; }
           #topbar .workflow-track .flow-btn { min-height: 31px; padding: 0 6px 0 16px; gap: 0; font-size: var(--fs-13); }
           #topbar .workflow-track .flow-btn:first-child { padding-left: 8px; }

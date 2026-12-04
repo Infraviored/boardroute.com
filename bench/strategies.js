@@ -4,6 +4,7 @@
 // validates it and keeps a time-stamped best-so-far trace.
 import { AutorouterEngine } from '../src/engine/engine.js';
 import { solveBox } from '../src/engine/solver/boxsolver.js';
+import { polishLayout } from '../src/engine/solver/polish.js';
 import { analyzeTopology } from '../src/engine/topology.js';
 import { Worker } from 'worker_threads';
 
@@ -34,10 +35,17 @@ async function box(defs, { budgetMs, report, variant }) {
 }
 
 // What the app runs (engine.layout): jumpers right away for non-planar circuits, otherwise
-// only if no jumper-free layout turned up within 10 s.
+// only if no jumper-free layout turned up within 10 s; then the polish pass on the result at
+// the same board size (after the budget, as after Compact; --opt polish=0 skips it).
 async function app(defs, { budgetMs, report, variant }) {
+    const { polish = 1, ...rest } = variant || {};
     const policy = analyzeTopology(defs).planar ? { jumperAfterMs: 10000 } : { jumpers: 1 };
-    return solveBox(defs, { budgetMs, variant: { ...policy, ...variant }, onBest: (c, w) => report(c, w) });
+    const res = await solveBox(defs, { budgetMs, variant: { ...policy, ...rest }, onBest: (c, w) => report(c, w) });
+    if (!res || !polish) return res;
+    const polishMs = Math.max(400, Math.min(1500, 60 * defs.length)); // engine.layoutConfig
+    const p = await polishLayout(defs, res.components, res.wires, { budgetMs: polishMs });
+    const aesthetics = p ? { before: p.before.total, after: p.after.total } : null;
+    return p?.components ? { ...res, components: p.components, wires: p.wires, aesthetics } : { ...res, aesthetics };
 }
 
 // Per-worker tunables for a diversified portfolio (--opt pf=<name>); worker i gets

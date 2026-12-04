@@ -38,11 +38,11 @@ function resultCardInset(svg) {
 
 // Phone upright: the Parts / Inspector tabs (App) and the floating board buttons lie over the
 // bottom of the canvas; a fit keeps the board above whichever reaches highest
-function dockInset(svg) {
+function dockInset(svg, withPill = true) {
     if (!svg || !isPortraitPhone()) return 0;
     const bottom = svg.getBoundingClientRect().bottom;
     let inset = 0;
-    for (const el of document.querySelectorAll('.msheet-tab:not(.ride), .canvas-container .canvas-controls')) {
+    for (const el of document.querySelectorAll(withPill ? '.msheet-tab:not(.ride), .canvas-container .canvas-controls' : '.msheet-tab:not(.ride)')) {
         const r = el.getBoundingClientRect();
         if (r.height) inset = Math.max(inset, bottom - r.top + 6);
     }
@@ -63,6 +63,19 @@ function fitView(b, viewport) {
     const tabRoom = mobile && !upright && viewport.width > 0 ? (viewport.width - 64) / viewport.width : 1;
     const targetCoverageX = Math.min(upright ? 0.94 : mobile ? 0.88 : CAMERA_CONFIG.TARGET_COVERAGE, tabRoom);
     const targetCoverageY = upright ? 0.94 : mobile ? (portrait ? 0.70 : 0.80) : CAMERA_CONFIG.TARGET_COVERAGE;
+    if (upright && b.core) {
+        // phone upright: centre the board itself (parts and wires), not the picture with the part
+        // tags that stick out on one side; the extent grows to the same distance on both sides, so
+        // the tags still fit
+        const cx = (b.core.minCol + b.core.maxCol) / 2, cy = (b.core.minRow + b.core.maxRow) / 2;
+        const halfW = Math.max(cx - b.minCol, b.maxCol - cx) * SP;
+        const halfH = Math.max(cy - b.minRow, b.maxRow - cy) * SP;
+        return {
+            targetCX: cx * SP,
+            targetCY: cy * SP,
+            fitZoom: Math.min((viewport.width * targetCoverageX) / (2 * halfW), (viewport.height * targetCoverageY) / (2 * halfH), CAMERA_CONFIG.MAX_ZOOM_FIT),
+        };
+    }
     return {
         targetCX: (b.minCol + b.maxCol + 1) / 2 * SP,
         targetCY: (b.minRow + b.maxRow + 1) / 2 * SP,
@@ -452,6 +465,7 @@ export function PcbCanvas({
                 maxRow = Math.max(maxRow, p.row + 1);
             }
         }
+        const core = { minCol, minRow, maxCol, maxRow };
         // Part name tags outside their parts belong to the picture too (else Fit cuts them off).
         // Laid out on the drawn (possibly mirrored) parts; the layout's own extent is the same
         // both ways round, as the mirror axis is its centre.
@@ -475,7 +489,7 @@ export function PcbCanvas({
         }
         if (minCol === maxCol) maxCol += 1;
         if (minRow === maxRow) maxRow += 1;
-        return { minCol, minRow, maxCol, maxRow };
+        return { minCol, minRow, maxCol, maxRow, core };
     }, [components, wires, cols, rows, boardFrame, boardView, side, tick, view]);
 
     const lastSnapStep = useRef(0);
@@ -569,8 +583,21 @@ export function PcbCanvas({
                 : (isMobile() && parseFloat(svgRef.current?.closest('#ca-col')?.style.getPropertyValue('--pb-h'))) || 240;
             // phone upright, live: zoom to the part of the canvas above the progress panel
             const upright = isPortraitPhone();
-            const snapView = isSnap ? { width: viewport.width, height: viewport.height - Math.max(resultCardInset(svgRef.current), dockInset(svgRef.current)) }
-                : upright ? { width: viewport.width, height: viewport.height - pbHeight } : viewport;
+            let snapView;
+            if (isSnap) {
+                const card = resultCardInset(svgRef.current);
+                let inset = Math.max(card, dockInset(svgRef.current));
+                if (upright && b) {
+                    // the button pill only matters when the board would reach it: otherwise the board
+                    // is centred between the top bar and the tabs and the pill floats in free space
+                    const tabsOnly = Math.max(card, dockInset(svgRef.current, false));
+                    const v = { width: viewport.width, height: viewport.height - tabsOnly };
+                    const z = fitView(b, v).fitZoom;
+                    const bbH = b.core ? 2 * Math.max((b.core.minRow + b.core.maxRow) / 2 - b.minRow, b.maxRow - (b.core.minRow + b.core.maxRow) / 2) * SP : (b.maxRow - b.minRow + 1) * SP;
+                    if (v.height / 2 + (bbH * z) / 2 < viewport.height - inset) inset = tabsOnly;
+                }
+                snapView = { width: viewport.width, height: viewport.height - inset };
+            } else snapView = upright ? { width: viewport.width, height: viewport.height - pbHeight } : viewport;
             if (b) ({ targetCX, targetCY, fitZoom } = fitView(b, snapView));
             else return;
 

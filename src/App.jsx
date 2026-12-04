@@ -806,9 +806,13 @@ const [board, setBoard] = useState(() => {
     setWorkflowStep(step); setSnapCounter(c => c + 1); saveHistory(current);
   }, [saveHistory]);
 
+  const [introDismissed, setIntroDismissed] = useState(() => { try { return !!localStorage.getItem('pcb_intro_dismissed'); } catch { return false; } });
+  // opened through /?example=<id> (the address is cleaned right after): no pitch strip for them
+  const [openedWithExample] = useState(() => !!new URLSearchParams(window.location.search).get('example'));
   // Example circuits load bare (no wires): placed on the board, all three steps still to do.
   const loadExample = useCallback((ex) => {
     setExamplesOpen(null);
+    setIntroDismissed(true); // the visitor picked a circuit: the pitch strip has done its job (not stored)
     setPictures({});
     setJsonInput(JSON.stringify(ex.circuit, null, 2));
     engine.initializeBoard(processTemplate(ex.circuit));
@@ -958,9 +962,8 @@ const [board, setBoard] = useState(() => {
   }, [loadShare, loadCircuitLink, engine]);
 
   // First-visit strip above the board: same visit that gets the showcase board, until dismissed once.
-  const [introDismissed, setIntroDismissed] = useState(() => { try { return !!localStorage.getItem('pcb_intro_dismissed'); } catch { return false; } });
   const dismissIntro = () => { setIntroDismissed(true); persist('pcb_intro_dismissed', '1'); };
-  const introOpen = firstVisit && !introDismissed && shareState === 'none' && !new URLSearchParams(window.location.search).get('example');
+  const introOpen = firstVisit && !introDismissed && shareState === 'none' && !openedWithExample;
 
   const examplesStarted = useRef(false);
   useEffect(() => {
@@ -1366,6 +1369,8 @@ const [board, setBoard] = useState(() => {
           #lsb .mobile-sheet-head, #rsb .mobile-sheet-head { display: none !important; }
           /* during a run the tabs step aside: the progress panel takes the bottom edge */
           #proc-bar { bottom: 0 !important; }
+          /* one thing at a time at the top: the coach mark points at a step, the pitch strip waits */
+          body:has(.coach-mark) .intro-strip { display: none; }
           body:has(#proc-bar.shown) .msheet-tab { transform: translateY(calc(100% + 12px)); pointer-events: none; }
         }
       `}} />

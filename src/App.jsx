@@ -1151,7 +1151,6 @@ const [board, setBoard] = useState(() => {
         <button key={key} type="button" className={`msheet-tab ${key} ${mobileDrawer ? 'ride' : ''} ${mobileDrawer === key ? 'on' : ''}`}
           onClick={() => setMobileDrawer(d => d === key ? null : key)} aria-expanded={mobileDrawer === key}
           aria-label={mobileDrawer === key ? `Close ${label.toLowerCase()}` : `Open ${label.toLowerCase()}`}>
-          <span className="msheet-grip" aria-hidden="true" />
           <span className="msheet-label">{label}{count > 0 && <span className="msheet-count">{count}</span>}<ChevronUp size={16} className="msheet-chev" aria-hidden="true" /></span>
         </button>
       ))}
@@ -1314,29 +1313,30 @@ const [board, setBoard] = useState(() => {
             /* the bottom safe area, capped: Chrome on Android reports ~50 px for its own nav bar
                although the page does not reach under it (tabs came out three times as tall) */
             --sab: min(env(safe-area-inset-bottom, 0px), 14px);
-            --mtab-h: 46px;
+            --mtab-h: 40px;
             /* what lies over the bottom of the canvas: result card, part actions, progress bar
-               keep clear of it. The tabs are 46 px, the floating button pill (PcbCanvas) reaches
-               52 px (6 px off the bottom + 46 px) */
-            --bottom-nav-height: calc(52px + var(--sab));
+               keep clear of it. The tabs are 40 px, the floating button pill (PcbCanvas) sits
+               8 px above them and is 44 px tall */
+            --bottom-nav-height: calc(92px + var(--sab));
           }
           .mobile-edge { display: none !important; }
           .msheet-tab {
-            display: flex; flex-direction: column; align-items: center;
+            display: flex; align-items: center; justify-content: center;
             position: fixed; bottom: 0; z-index: 160;
+            width: calc(50% - 6px - 2px);
             height: calc(var(--mtab-h) + var(--sab));
-            padding: 6px 12px var(--sab);
+            padding: 0 12px var(--sab);
             background: var(--bg2); color: var(--txt0);
-            border: 1px solid var(--border2); border-bottom: 0; border-radius: 14px 14px 0 0;
-            box-shadow: 0 -6px 18px rgba(0,0,0,.45);
-            font-size: var(--fs-13); font-weight: 600; cursor: pointer;
+            border: 1px solid var(--border2); border-bottom: 0; border-radius: 10px 10px 0 0;
+            box-shadow: 0 -4px 14px rgba(0,0,0,.4);
+            font-size: var(--fs-15); font-weight: 600; cursor: pointer;
             -webkit-tap-highlight-color: transparent;
             transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), height 0.28s, padding 0.28s, background-color .2s, color .2s;
           }
-          .msheet-tab.parts { left: max(10px, env(safe-area-inset-left, 0px)); }
-          .msheet-tab.inspector { right: max(10px, env(safe-area-inset-right, 0px)); }
-          .msheet-grip { width: 30px; height: 4px; border-radius: 2px; background: var(--txt2); opacity: .7; flex-shrink: 0; }
-          .msheet-label { flex: 1; display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+          /* two browser-like tabs side by side, together the full width */
+          .msheet-tab.parts { left: 6px; }
+          .msheet-tab.inspector { right: 6px; }
+          .msheet-label { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
           .msheet-count { font-size: var(--fs-11); color: var(--txt2); }
           .msheet-chev { color: var(--txt1); transition: transform .28s; }
           .msheet-tab:active { background: var(--bg3); }

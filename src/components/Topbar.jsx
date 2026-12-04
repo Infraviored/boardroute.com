@@ -540,6 +540,8 @@ export function Topbar({
           background: var(--flow-color);
           pointer-events: none;
         }
+        /* each bar stops 4 px short of where the next step's bar starts: the steps stay apart */
+        .flow-btn:not(:last-child)::before { right: 13px; }
         .flow-btn.completed::before { opacity: 0.5; }
         .flow-btn.next::before { opacity: 1; }
         .flow-btn.processing::before { opacity: 1; }

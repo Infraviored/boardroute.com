@@ -949,13 +949,13 @@ export function PcbCanvas({
                 @media ${LANDSCAPE_MQ} {
                   .canvas-controls, .canvas-container.pb-active .canvas-controls { right: max(40px, calc(14px + env(safe-area-inset-right))); grid-template-columns: repeat(2, 44px); }
                 }
-                /* phone upright: coordinates, solder side and fit float as one horizontal pill at
-                   the bottom centre of the board, between the Parts and Inspector tabs (App);
+                /* phone upright: coordinates, solder side and fit float as one horizontal pill
+                   centred just above the Parts and Inspector tabs (App);
                    zooming is a pinch. Absolute in the canvas, never fixed (a transformed ancestor
                    made fixed elements drift on Android Chrome). */
                 @media ${PORTRAIT_MQ} {
                   .canvas-controls, .canvas-container.pb-active .canvas-controls {
-                    top: auto; right: auto; left: 50%; bottom: calc(6px + var(--sab, 0px));
+                    top: auto; right: auto; left: 50%; bottom: calc(48px + var(--sab, 0px));
                     transform: translateX(-50%);
                     display: flex; flex-direction: row; gap: 2px; padding: 3px;
                     background: color-mix(in srgb, var(--bg2), transparent 6%);
@@ -966,11 +966,6 @@ export function PcbCanvas({
                   .canvas-controls .cbtn:active { background: var(--bg4); }
                   .canvas-controls .cbtn.on { background: var(--bg4); }
                   .canvas-controls .zoom-btn, .canvas-controls .track-btn { display: none; }
-                }
-                /* small phones: a slimmer pill keeps a clear gap to both tabs */
-                @media ${PORTRAIT_MQ} and (max-width: 379px) {
-                  .canvas-controls, .canvas-container.pb-active .canvas-controls { gap: 0; }
-                  .canvas-controls .cbtn { width: 35px; }
                 }
             `}} />
         </div>

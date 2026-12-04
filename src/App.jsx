@@ -797,14 +797,29 @@ const [board, setBoard] = useState(() => {
   }, [toggleSide, toggleCoords, status.isProcessing, workflowStep, runLayout, selectedId, viewSide, handleRotateComp]);
 
   // after a whole board was put on the engine (example, share link, saved circuit)
+  // a tall phone shows a tall board (turned like a Wire/Compact result), unless a board size is set
+  const turnToScreen = useCallback(() => {
+    const bv = normalizeBoardView(boardView);
+    if (isPortraitPhone() && !bv.boardCols && !bv.boardRows) engine.turnToScreen('portrait');
+  }, [engine, boardView]);
+
+  // the board saved from the last visit too (runs after the effect that restores it)
+  const turnedOnStart = useRef(false);
+  useEffect(() => {
+    if (turnedOnStart.current) return;
+    turnedOnStart.current = true;
+    turnToScreen();
+  }, [turnToScreen]);
+
   const boardLoaded = useCallback((step, { title = null, current = null } = {}) => {
+    turnToScreen();
     setNotice(null);
     setResultCard(null); // its numbers belong to the board that was there
     setExampleTitle(title);
     setCloudCurrent(current);
     setQuietHints(step >= 2);
     setWorkflowStep(step); setSnapCounter(c => c + 1); saveHistory(current);
-  }, [saveHistory]);
+  }, [saveHistory, turnToScreen]);
 
   const [introDismissed, setIntroDismissed] = useState(() => { try { return !!localStorage.getItem('pcb_intro_dismissed'); } catch { return false; } });
   // opened through /?example=<id> (the address is cleaned right after): no pitch strip for them
@@ -1360,6 +1375,10 @@ const [board, setBoard] = useState(() => {
             padding-bottom: 0;
             z-index: 150;
             transform: translateY(calc(100% + var(--bottom-nav-height) + 60px)) !important;
+            /* closed = hidden too: under a mobile browser's address bar the fixed sheet's bottom can
+               lie lower than the visible page, and a sheet only pushed down peeked out below the bar */
+            visibility: hidden;
+            transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s linear 0.28s !important;
           }
           /* a visible grip at the top of each sheet (stays put while the sheet scrolls) */
           #lsb::before, #rsb::before {
@@ -1373,7 +1392,7 @@ const [board, setBoard] = useState(() => {
           #lsb .cc-actions .cc-btn.wide { flex: 1 1 calc(50% - 3px); min-width: 0; font-size: var(--fs-13); font-weight: 500; background: transparent; border-color: var(--border); color: var(--txt1); }
           /* the pencil only on the part that is selected; the Inspector has the same action */
           #lsb .comp-card:not(.sel) .edit-mini-btn { display: none; }
-          #lsb.mobile-open, #rsb.mobile-open { transform: translateY(0) !important; }
+          #lsb.mobile-open, #rsb.mobile-open { transform: translateY(0) !important; visibility: visible; transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s !important; }
           /* the sheet scrolls as a whole (the parts list does not get squeezed to two rows); no
              head: its tab on top and the dimmed board close it */
           #lsb .parts-section { flex: none !important; overflow: visible !important; }

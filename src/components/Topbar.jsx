@@ -546,13 +546,17 @@ export function Topbar({
         .flow-btn.completed::before, .flow-btn.next::before, .flow-btn.processing::before {
           content: '';
           position: absolute;
-          top: 0;
-          left: 0;
-          right: 0;
+          /* a bar inside the button, clear of the chevrons and the track's round corners */
+          top: 3px;
+          left: 14px;
+          right: 14px;
           height: 3px;
+          border-radius: 2px;
           background: var(--flow-color);
           pointer-events: none;
         }
+        .flow-btn:first-child::before { left: 8px; }
+        .flow-btn:last-child::before { right: 8px; }
         .flow-btn.completed::before { opacity: 0.5; }
         .flow-btn.next::before { opacity: 1; }
         .flow-btn.processing::before { opacity: 1; }
@@ -791,9 +795,10 @@ export function Topbar({
             background-image: linear-gradient(color-mix(in srgb, var(--flow-color), transparent 93%), color-mix(in srgb, var(--flow-color), transparent 93%));
           }
           #topbar .workflow-track .flow-btn:disabled:not(.processing):not(.completed)::before {
-            content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+            content: ''; position: absolute; top: 3px; left: 14px; right: 14px; height: 3px; border-radius: 2px;
             background: var(--flow-color); opacity: 0.3; pointer-events: none;
           }
+          #topbar .workflow-track .flow-btn:disabled:not(.processing):not(.completed):last-child::before { right: 8px; }
         }
 
         /* "Link copied" after Share link in the menu (the menu closes at once) */

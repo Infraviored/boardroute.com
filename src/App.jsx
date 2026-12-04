@@ -25,7 +25,7 @@ import { scoreState } from './engine/metrics.js';
 import { netCompletion } from './engine/net-completion.js';
 import { useBoardView } from './hooks/useBoardView.js';
 import { normalizeBoardView, photoTurn } from './engine/render-utils.js';
-import { ChevronLeft, ChevronRight, List, SlidersHorizontal } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ChevronUp } from 'lucide-react';
 import { MOBILE_MQ, PORTRAIT_MQ, isMobile, isPortraitPhone } from './mobile.js';
 import { exampleLayout } from './example-layout.js';
 
@@ -1143,20 +1143,18 @@ const [board, setBoard] = useState(() => {
       <button className={`mobile-edge right ${mobileDrawer ? 'hide' : ''}`} onClick={() => setMobileDrawer('inspector')} aria-label="Open inspector">
         <span>Inspector</span><ChevronLeft size={14} />
       </button>
-      {/* phone upright: Parts and Inspector are tabs on the bottom edge of the board; tapping one
-          slides its sheet up and the tabs ride on top of it (tapping the open one closes it). The
-          board buttons of PcbCanvas are portalled into the right end of the same row. */}
-      <nav className={`mobile-tabbar ${mobileDrawer ? 'open' : ''}`} aria-label="Panels">
-        <div className="mdock-row">
-          <button type="button" className={`mtab ${mobileDrawer === 'parts' ? 'on' : ''}`} onClick={() => setMobileDrawer(d => d === 'parts' ? null : 'parts')} aria-pressed={mobileDrawer === 'parts'}>
-            <List size={16} /><span>Parts</span>{board.components.length > 0 && <span className="mtab-count">{board.components.length}</span>}
-          </button>
-          <button type="button" className={`mtab ${mobileDrawer === 'inspector' ? 'on' : ''}`} onClick={() => setMobileDrawer(d => d === 'inspector' ? null : 'inspector')} aria-pressed={mobileDrawer === 'inspector'}>
-            <SlidersHorizontal size={16} /><span>Inspector</span>
-          </button>
-          <div id="mobile-dock-tools" className="mdock-tools" />
-        </div>
-      </nav>
+      {/* phone upright: Parts (bottom left) and Inspector (bottom right) are the top edges of
+          their sheets peeking out of the bottom of the screen; tapping one pulls its sheet up and
+          both tabs ride on top of it (tapping the open one, or the dimmed board, closes it). The
+          board buttons float separately over the board (PcbCanvas). */}
+      {[['parts', 'Parts', board.components.length], ['inspector', 'Inspector', 0]].map(([key, label, count]) => (
+        <button key={key} type="button" className={`msheet-tab ${key} ${mobileDrawer ? 'ride' : ''} ${mobileDrawer === key ? 'on' : ''}`}
+          onClick={() => setMobileDrawer(d => d === key ? null : key)} aria-expanded={mobileDrawer === key}
+          aria-label={mobileDrawer === key ? `Close ${label.toLowerCase()}` : `Open ${label.toLowerCase()}`}>
+          <span className="msheet-grip" aria-hidden="true" />
+          <span className="msheet-label">{label}{count > 0 && <span className="msheet-count">{count}</span>}<ChevronUp size={16} className="msheet-chev" aria-hidden="true" /></span>
+        </button>
+      ))}
       <ExamplesOverlay isOpen={!!examplesOpen} firstVisit={examplesOpen === 'first'} examples={examples} onClose={closeExamples} onSelect={loadExample} />
       <FastTooltips />
       <LibraryOverlay isOpen={isLibraryOpen} onClose={() => { setIsLibraryOpen(false); setReplacing(null); }} onSelect={(c) => (replacing ? handleReplaceWith(c) : handleAddFromLibrary(c))}
@@ -1205,7 +1203,7 @@ const [board, setBoard] = useState(() => {
         .intro-actions { display: flex; gap: 8px; flex-shrink: 0; }
         .intro-close { background: none; border: none; color: var(--txt1); font-size: var(--fs-18); line-height: 1; cursor: pointer; padding: 4px 8px; border-radius: 6px; }
         .intro-close:hover { color: var(--txt0); background: var(--bg4); }
-        .mobile-drawer-backdrop, .mobile-edge, .mobile-tabbar { display: none; }
+        .mobile-drawer-backdrop, .mobile-edge, .msheet-tab { display: none; }
 
         @media ${MOBILE_MQ} {
           .intro-strip { margin: 0; border-radius: 0; border-width: 0 0 1px; padding: 6px 4px 6px 10px; flex-wrap: nowrap; gap: 8px; }
@@ -1306,48 +1304,50 @@ const [board, setBoard] = useState(() => {
           }
         }
 
-        /* Phone upright: the board reaches the bottom of the screen. Parts and Inspector are tabs
-           standing on its bottom edge (the board buttons at the right end of that row); a tab
-           slides its sheet up and rides on top of it, the open tab merging with the sheet. */
+        /* Phone upright: the board reaches the bottom of the screen. Parts and Inspector are the
+           top edges of their sheets peeking out at the bottom left and right (grip + up chevron
+           say "pulls up"); the open sheet carries both tabs on its top edge, the open one merged
+           into it. The board buttons float between them as their own pill (PcbCanvas). */
         @media ${PORTRAIT_MQ} {
           :root {
             --sheet-h: min(70dvh, 620px);
             /* the bottom safe area, capped: Chrome on Android reports ~50 px for its own nav bar
                although the page does not reach under it (tabs came out three times as tall) */
             --sab: min(env(safe-area-inset-bottom, 0px), 14px);
-            /* what lies over the bottom of the canvas: result card, part actions keep clear of it */
-            --bottom-nav-height: calc(40px + var(--sab));
+            --mtab-h: 46px;
+            /* what lies over the bottom of the canvas: result card, part actions, progress bar
+               keep clear of it. The tabs are 46 px, the floating button pill (PcbCanvas) reaches
+               52 px (6 px off the bottom + 46 px) */
+            --bottom-nav-height: calc(52px + var(--sab));
           }
           .mobile-edge { display: none !important; }
-          .mobile-tabbar {
-            display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 160;
-            pointer-events: none;
-            transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
-          }
-          .mobile-tabbar.open { transform: translateY(calc(var(--sab) - var(--sheet-h))); }
-          .mdock-row {
-            display: flex; align-items: flex-end; gap: 6px;
-            padding: 0 max(8px, env(safe-area-inset-right, 0px)) 0 max(8px, env(safe-area-inset-left, 0px));
-          }
-          .mtab {
-            pointer-events: auto;
-            display: flex; align-items: center; gap: 6px;
-            height: calc(40px + var(--sab));
-            padding: 0 14px var(--sab);
-            border-radius: 12px 12px 0 0; border: 1px solid var(--border2); border-bottom: 0;
-            background: var(--bg3); color: var(--txt1);
-            box-shadow: 0 -4px 14px rgba(0,0,0,.35);
+          .msheet-tab {
+            display: flex; flex-direction: column; align-items: center;
+            position: fixed; bottom: 0; z-index: 160;
+            height: calc(var(--mtab-h) + var(--sab));
+            padding: 6px 12px var(--sab);
+            background: var(--bg2); color: var(--txt0);
+            border: 1px solid var(--border2); border-bottom: 0; border-radius: 14px 14px 0 0;
+            box-shadow: 0 -6px 18px rgba(0,0,0,.45);
             font-size: var(--fs-13); font-weight: 600; cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+            transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), height 0.28s, padding 0.28s, background-color .2s, color .2s;
           }
-          /* the open tab is the sheet's own tab: same colour, an accent line on top */
-          .mtab.on { background: var(--bg2); color: var(--txt0); box-shadow: inset 0 2px 0 var(--blu-bright); position: relative; bottom: -1px; /* covers the sheet's top border */ }
-          .mtab-count { font-size: var(--fs-11); color: var(--txt2); font-weight: 600; }
-          .mdock-tools {
-            margin-left: auto; pointer-events: auto;
-            padding-bottom: calc(6px + var(--sab));
-            transition: opacity .2s;
+          .msheet-tab.parts { left: max(10px, env(safe-area-inset-left, 0px)); }
+          .msheet-tab.inspector { right: max(10px, env(safe-area-inset-right, 0px)); }
+          .msheet-grip { width: 30px; height: 4px; border-radius: 2px; background: var(--txt2); opacity: .7; flex-shrink: 0; }
+          .msheet-label { flex: 1; display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+          .msheet-count { font-size: var(--fs-11); color: var(--txt2); }
+          .msheet-chev { color: var(--txt1); transition: transform .28s; }
+          .msheet-tab:active { background: var(--bg3); }
+          /* a sheet is open: both tabs sit on its top edge; the other one reads as a tab behind */
+          .msheet-tab.ride {
+            height: var(--mtab-h); padding-bottom: 0;
+            transform: translateY(calc(1px - var(--sheet-h)));
+            box-shadow: none;
           }
-          .mobile-tabbar.open .mdock-tools { opacity: 0; pointer-events: none; }
+          .msheet-tab.ride:not(.on) { background: var(--bg3); color: var(--txt1); }
+          .msheet-tab.on .msheet-chev { transform: rotate(180deg); }
           .mobile-drawer-backdrop { bottom: 0; }
           #lsb, #rsb {
             top: auto !important;

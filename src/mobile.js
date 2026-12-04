@@ -9,8 +9,9 @@ export const MOBILE_MQ = '(max-width: 768px), (max-height: 500px) and (pointer: 
 // replace stacked ones. Always a subset of MOBILE_MQ.
 export const LANDSCAPE_MQ = '(max-height: 500px) and (orientation: landscape) and (pointer: coarse), (max-width: 768px) and (max-height: 500px) and (orientation: landscape)';
 
-// A phone held upright (or any narrow window taller than wide): one-row top bar, a tab bar at the
-// bottom for Parts / Inspector and the board buttons, panels as sheets from below. A subset of
+// A phone held upright (or any narrow window taller than wide): one-row top bar, Parts / Inspector
+// as tabs in the bottom corners that pull up their sheets, the board buttons as a pill between
+// them. A subset of
 // MOBILE_MQ; never overlaps LANDSCAPE_MQ (that needs landscape).
 export const PORTRAIT_MQ = '(max-width: 768px) and (orientation: portrait)';
 

@@ -1321,10 +1321,13 @@ const [board, setBoard] = useState(() => {
            panels as sheets rising above it; the canvas ends at the bar, nothing lies on the board */
         @media ${PORTRAIT_MQ} {
           .mobile-edge { display: none !important; }
+          /* Chrome on Android reports the nav bar as a bottom inset without drawing the page behind
+             it, which left an empty black strip; 12 px still clears the iPhone's home bar */
+          .app-main { --tabbar-h: calc(52px + min(env(safe-area-inset-bottom, 0px), 12px)); }
           .mobile-tabbar {
             display: flex; align-items: center; gap: 6px; flex-shrink: 0;
-            height: calc(52px + env(safe-area-inset-bottom, 0px));
-            padding: 0 max(8px, env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) max(8px, env(safe-area-inset-left, 0px));
+            height: var(--tabbar-h);
+            padding: 0 max(8px, env(safe-area-inset-right, 0px)) min(env(safe-area-inset-bottom, 0px), 12px) max(8px, env(safe-area-inset-left, 0px));
             background: var(--bg1); border-top: 1px solid var(--border);
             position: relative; z-index: 160;
           }
@@ -1335,10 +1338,10 @@ const [board, setBoard] = useState(() => {
           }
           .mtab.on { color: var(--txt0); background: var(--bg4); border-color: var(--blu-bright); }
           .mtab-count { font-size: var(--fs-11); color: var(--txt2); font-weight: 600; }
-          .mobile-drawer-backdrop { bottom: calc(52px + env(safe-area-inset-bottom, 0px)); }
+          .mobile-drawer-backdrop { bottom: var(--tabbar-h); }
           #lsb, #rsb {
             top: auto !important;
-            bottom: calc(52px + env(safe-area-inset-bottom, 0px)) !important;
+            bottom: var(--tabbar-h) !important;
             left: 0 !important; right: 0 !important;
             width: 100% !important;
             height: min(72dvh, 640px) !important;

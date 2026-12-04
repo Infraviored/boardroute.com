@@ -759,14 +759,13 @@ export function Topbar({
         @media ${PORTRAIT_MQ} {
           #topbar {
             grid-template-columns: auto minmax(0, 1fr) auto;
-            grid-template-rows: 36px;
+            grid-template-rows: 40px;
             column-gap: 10px;
             padding: max(4px, env(safe-area-inset-top, 0px)) max(8px, env(safe-area-inset-right, 0px)) 4px max(8px, env(safe-area-inset-left, 0px)) !important;
           }
           #topbar .logo { font-size: 15px; padding: 0 !important; }
-          /* the steps as wide as their words, not stretched over the row */
-          #topbar .workflow-track { grid-column: 2; grid-row: 1; width: auto; justify-self: end; padding: 1px; border-radius: 8px; }
-          #topbar .workflow-track .flow-btn { min-height: 32px; padding: 0 5px 0 18px; gap: 0; font-size: var(--fs-12); }
+                    #topbar .workflow-track { grid-column: 2; grid-row: 1; padding: 1px; border-radius: 8px; }
+          #topbar .workflow-track .flow-btn { min-height: 36px; padding: 0 5px 0 18px; gap: 0; font-size: var(--fs-13); }
           #topbar .workflow-track .flow-btn:first-child { padding-left: 9px; border-radius: 7px 0 0 7px; }
           #topbar .workflow-track .flow-btn:last-child { padding-right: 9px; border-radius: 0 7px 7px 0; }
           #topbar .workflow-track .flow-btn::before { top: 2px; height: 2px; left: 13px; right: 11px; }

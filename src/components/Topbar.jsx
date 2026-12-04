@@ -538,13 +538,17 @@ export function Topbar({
         .flow-btn.completed::before, .flow-btn.next::before, .flow-btn.processing::before {
           content: '';
           position: absolute;
-          top: 0;
-          left: 0;
-          right: 0;
+          /* a bar inside the button, clear of the chevrons and the track's round corners */
+          top: 3px;
+          left: 14px;
+          right: 14px;
           height: 3px;
+          border-radius: 2px;
           background: var(--flow-color);
           pointer-events: none;
         }
+        .flow-btn:first-child::before { left: 8px; }
+        .flow-btn:last-child::before { right: 8px; }
         .flow-btn.completed::before { opacity: 0.5; }
         .flow-btn.next::before { opacity: 1; }
         .flow-btn.processing::before { opacity: 1; }
@@ -755,16 +759,21 @@ export function Topbar({
         @media ${PORTRAIT_MQ} {
           #topbar {
             grid-template-columns: auto minmax(0, 1fr) auto;
-            grid-template-rows: 40px;
-            column-gap: 8px;
+            grid-template-rows: 36px;
+            column-gap: 10px;
             padding: max(4px, env(safe-area-inset-top, 0px)) max(8px, env(safe-area-inset-right, 0px)) 4px max(8px, env(safe-area-inset-left, 0px)) !important;
           }
-          #topbar .logo { font-size: 11px; padding: 0 !important; }
-          #topbar .workflow-track { grid-column: 2; grid-row: 1; }
-          #topbar .workflow-track .flow-btn { min-height: 38px; padding: 0 6px 0 16px; gap: 0; font-size: var(--fs-13); }
-          #topbar .workflow-track .flow-btn:first-child { padding-left: 8px; }
+          #topbar .logo { font-size: 15px; padding: 0 !important; }
+          /* the steps as wide as their words, not stretched over the row */
+          #topbar .workflow-track { grid-column: 2; grid-row: 1; width: auto; justify-self: end; padding: 1px; border-radius: 8px; }
+          #topbar .workflow-track .flow-btn { min-height: 32px; padding: 0 5px 0 18px; gap: 0; font-size: var(--fs-12); }
+          #topbar .workflow-track .flow-btn:first-child { padding-left: 9px; border-radius: 7px 0 0 7px; }
+          #topbar .workflow-track .flow-btn:last-child { padding-right: 9px; border-radius: 0 7px 7px 0; }
+          #topbar .workflow-track .flow-btn::before { top: 2px; height: 2px; left: 13px; right: 11px; }
+          #topbar .workflow-track .flow-btn:first-child::before { left: 6px; }
+          #topbar .workflow-track .flow-btn:last-child::before { right: 6px; }
           #topbar .workflow-track .flow-btn svg { display: none; }
-          .mobile-more-btn { grid-column: 3; grid-row: 1; margin-left: 0; width: 40px; height: 40px; min-width: 40px; }
+          .mobile-more-btn { grid-column: 3; grid-row: 1; margin-left: 0; width: 36px; height: 36px; min-width: 36px; }
         }
 
         /* "Link copied" after Share link in the menu (the menu closes at once) */

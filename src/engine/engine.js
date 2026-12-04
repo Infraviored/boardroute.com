@@ -162,6 +162,26 @@ export class AutorouterEngine {
         this.changed();
     }
 
+    // A finished board put on screen (link, saved board) lies the way the screen does, like a
+    // layout() result: on a tall screen a wide board is turned 90° about its centre. True if turned.
+    turnToScreen(orient) {
+        if (orient !== 'portrait' || !this.components.length) return false;
+        const sc = scoreState(this.components, this.wires);
+        if (!(sc.width > sc.height)) return false;
+        const centre = () => {
+            const b = calculateComponentBounds(this.components);
+            return [Math.round((b.minCol + b.maxCol + 1) / 2), Math.round((b.minRow + b.maxRow + 1) / 2)];
+        };
+        const [x0, y0] = centre();
+        turnBoard90(this.components, this.wires);
+        const [x1, y1] = centre();
+        const dx = x0 - x1, dy = y0 - y1;
+        this.components.forEach(c => moveComp(c, c.ox + dx, c.oy + dy));
+        this.wires.forEach(w => (w.path || []).forEach(pt => { pt.col += dx; pt.row += dy; }));
+        this.changed();
+        return true;
+    }
+
     // a new tick tells the UI the board changed, also where the arrays are the same objects
     changed() {
         this.tick++;

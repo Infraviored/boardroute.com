@@ -797,14 +797,29 @@ const [board, setBoard] = useState(() => {
   }, [toggleSide, toggleCoords, status.isProcessing, workflowStep, runLayout, selectedId, viewSide, handleRotateComp]);
 
   // after a whole board was put on the engine (example, share link, saved circuit)
+  // a tall phone shows a tall board (turned like a Wire/Compact result), unless a board size is set
+  const turnToScreen = useCallback(() => {
+    const bv = normalizeBoardView(boardView);
+    if (isPortraitPhone() && !bv.boardCols && !bv.boardRows) engine.turnToScreen('portrait');
+  }, [engine, boardView]);
+
+  // the board saved from the last visit too (runs after the effect that restores it)
+  const turnedOnStart = useRef(false);
+  useEffect(() => {
+    if (turnedOnStart.current) return;
+    turnedOnStart.current = true;
+    turnToScreen();
+  }, [turnToScreen]);
+
   const boardLoaded = useCallback((step, { title = null, current = null } = {}) => {
+    turnToScreen();
     setNotice(null);
     setResultCard(null); // its numbers belong to the board that was there
     setExampleTitle(title);
     setCloudCurrent(current);
     setQuietHints(step >= 2);
     setWorkflowStep(step); setSnapCounter(c => c + 1); saveHistory(current);
-  }, [saveHistory]);
+  }, [saveHistory, turnToScreen]);
 
   // Example circuits load bare (no wires): placed on the board, all three steps still to do.
   const loadExample = useCallback((ex) => {
@@ -1330,8 +1345,16 @@ const [board, setBoard] = useState(() => {
             border: 1px solid var(--border2) !important; border-bottom: 0 !important;
             border-radius: 14px 14px 0 0 !important;
             transform: translateY(calc(100% + 60px)) !important;
+            /* closed = hidden too: under a mobile browser's address bar the fixed sheet's bottom can
+               lie lower than the visible page, and a sheet only pushed down peeked out below the bar */
+            visibility: hidden;
+            transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s linear 0.28s !important;
           }
-          #lsb.mobile-open, #rsb.mobile-open { transform: translateY(0) !important; }
+          #lsb.mobile-open, #rsb.mobile-open {
+            transform: translateY(0) !important;
+            visibility: visible;
+            transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s !important;
+          }
           /* the sheet scrolls as a whole (the parts list does not get squeezed to two rows), and the
              Parts sheet needs no empty head: its tab and the dimmed board close it */
           #lsb .parts-section { flex: none !important; overflow: visible !important; }

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from "react";
-import { MOBILE_MQ, LANDSCAPE_MQ, isMobile } from '../mobile.js';
+import { MOBILE_MQ, LANDSCAPE_MQ, PORTRAIT_MQ, isMobile, isPortraitPhone } from '../mobile.js';
 import {
     SP,
     generateWiresSVG,
@@ -43,10 +43,13 @@ function fitView(b, viewport) {
     // phones fill more of their small screen; sideways the height is what is short
     const mobile = isMobile();
     const portrait = viewport.height > viewport.width;
-    // phones: keep the board clear of the Parts / Inspector edge tabs (24 px + a gap each side)
-    const tabRoom = mobile && viewport.width > 0 ? (viewport.width - 64) / viewport.width : 1;
-    const targetCoverageX = Math.min(mobile ? 0.88 : CAMERA_CONFIG.TARGET_COVERAGE, tabRoom);
-    const targetCoverageY = mobile ? (portrait ? 0.70 : 0.80) : CAMERA_CONFIG.TARGET_COVERAGE;
+    // phone upright: the panels and buttons live in the tab bar below the canvas, nothing sits
+    // on it, so the board may fill it. Sideways: keep clear of the Parts / Inspector edge tabs
+    // (24 px + a gap each side)
+    const upright = mobile && isPortraitPhone();
+    const tabRoom = mobile && !upright && viewport.width > 0 ? (viewport.width - 64) / viewport.width : 1;
+    const targetCoverageX = Math.min(upright ? 0.9 : mobile ? 0.88 : CAMERA_CONFIG.TARGET_COVERAGE, tabRoom);
+    const targetCoverageY = upright ? 0.9 : mobile ? (portrait ? 0.70 : 0.80) : CAMERA_CONFIG.TARGET_COVERAGE;
     return {
         targetCX: (b.minCol + b.maxCol + 1) / 2 * SP,
         targetCY: (b.minRow + b.maxRow + 1) / 2 * SP,
@@ -848,16 +851,16 @@ export function PcbCanvas({
                 <button className={`cbtn side-btn ${solder ? 'on' : ''}`} onClick={onToggleSide} title={solder ? 'Show the component side (B)' : 'Show the solder side, mirrored (B)'}>
                     <FlipHorizontal2 size={18} />
                 </button>
-                <button className="cbtn" onClick={() => zoomAt(1.15)} title="Zoom in">
+                <button className="cbtn zoom-btn" onClick={() => zoomAt(1.15)} title="Zoom in">
                     <Plus size={18} />
                 </button>
-                <button className="cbtn" onClick={() => zoomAt(0.87)} title="Zoom out">
+                <button className="cbtn zoom-btn" onClick={() => zoomAt(0.87)} title="Zoom out">
                     <Minus size={18} />
                 </button>
                 <button className="cbtn" onClick={() => setTrackingMode(TRACKING_MODES.SNAP)} title="Center board">
                     <Maximize size={18} />
                 </button>
-                <button className="cbtn" onClick={() => {
+                <button className="cbtn track-btn" onClick={() => {
                     const next = !isAutoTracking;
                     setIsAutoTracking(next);
                     if (!next) setTrackingMode(TRACKING_MODES.NONE);
@@ -930,6 +933,17 @@ export function PcbCanvas({
                 /* phone sideways: clear of the Inspector edge tab, which sits at mid height */
                 @media ${LANDSCAPE_MQ} {
                   .canvas-controls, .canvas-container.pb-active .canvas-controls { right: max(40px, calc(14px + env(safe-area-inset-right))); grid-template-columns: repeat(2, 44px); }
+                }
+                /* phone upright: coordinates, solder side and fit sit in the tab bar at the bottom
+                   (App), off the board; zooming is a pinch there */
+                @media ${PORTRAIT_MQ} {
+                  .canvas-controls, .canvas-container.pb-active .canvas-controls {
+                    position: fixed; top: auto; right: max(8px, env(safe-area-inset-right, 0px));
+                    bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+                    display: flex; flex-direction: row; gap: 6px; z-index: 170;
+                  }
+                  .canvas-controls .cbtn { width: 40px; height: 40px; box-shadow: none; background: var(--bg3); border-color: var(--border2); }
+                  .canvas-controls .zoom-btn, .canvas-controls .track-btn { display: none; }
                 }
             `}} />
         </div>

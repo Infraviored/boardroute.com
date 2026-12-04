@@ -9,12 +9,18 @@ export const MOBILE_MQ = '(max-width: 768px), (max-height: 500px) and (pointer: 
 // replace stacked ones. Always a subset of MOBILE_MQ.
 export const LANDSCAPE_MQ = '(max-height: 500px) and (orientation: landscape) and (pointer: coarse), (max-width: 768px) and (max-height: 500px) and (orientation: landscape)';
 
+// A phone held upright (or any narrow window taller than wide): one-row top bar, a tab bar at the
+// bottom for Parts / Inspector and the board buttons, panels as sheets from below. A subset of
+// MOBILE_MQ; never overlaps LANDSCAPE_MQ (that needs landscape).
+export const PORTRAIT_MQ = '(max-width: 768px) and (orientation: portrait)';
+
 // Touch as the main input: bigger hit areas, no hover-only hints, no "Ctrl+V".
 export const TOUCH_MQ = '(pointer: coarse)';
 
 export const matches = (q) => typeof window !== 'undefined' && !!window.matchMedia?.(q).matches;
 export const isMobile = () => matches(MOBILE_MQ);
 export const isTouch = () => matches(TOUCH_MQ);
+export const isPortraitPhone = () => matches(PORTRAIT_MQ);
 
 function subscribe(q) {
   return (cb) => {

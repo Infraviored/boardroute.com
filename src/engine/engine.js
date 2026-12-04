@@ -193,7 +193,9 @@ export class AutorouterEngine {
     // target = { cols, rows } (either may be null): the board the layout has to fit on. The
     // search may wander outside it, but a layout that fits always wins, Wire runs until one
     // fits, and the result is turned 90° when it only fits that way round.
-    async layout(compDefs, { refine = false, firstOnly = false, target: targetIn = null } = {}) {
+    // orient = 'portrait' | 'landscape' (the screen's shape): without a target, a result lying the
+    // other way round is turned 90°, so a tall phone shows a tall board (same board, turned).
+    async layout(compDefs, { refine = false, firstOnly = false, target: targetIn = null, orient = null } = {}) {
         if (!compDefs?.length) return null;
         const target = targetIn && (targetIn.cols || targetIn.rows) ? targetIn : null;
         this.gCancelRequested = false;
@@ -213,9 +215,12 @@ export class AutorouterEngine {
             cx = Math.round((b.minCol + b.maxCol + 1) / 2);
             cy = Math.round((b.minRow + b.maxRow + 1) / 2);
         }
+        // should a w x h layout be turned 90°? A board limit decides; else the screen's shape
+        const turnFor = (w, h) => target ? targetExcess(w, h, target).turned
+            : orient === 'portrait' ? w > h : orient === 'landscape' ? h > w : false;
         const place = (components, wires) => {
             const sc0 = scoreState(components, wires);
-            if (targetExcess(sc0.width, sc0.height, target).turned) turnBoard90(components, wires);
+            if (turnFor(sc0.width, sc0.height)) turnBoard90(components, wires);
             recenterComponents(components, wires);
             components.forEach(c => moveComp(c, c.ox + cx, c.oy + cy));
             wires.forEach(w => w.path.forEach(pt => { pt.col += cx; pt.row += cy; }));
@@ -233,8 +238,9 @@ export class AutorouterEngine {
         const bound = areaLowerBound(compDefs, { jumpers: topo.planar ? 0 : 1 });
         const judge = (m) => {
             const tx = targetExcess(m.width, m.height, target);
-            const width = tx.turned ? m.height : m.width;
-            const height = tx.turned ? m.width : m.height;
+            const turned = turnFor(m.width, m.height);
+            const width = turned ? m.height : m.width;
+            const height = turned ? m.width : m.height;
             return { ...m, width, height, excess: tx.excess, fits: tx.excess === 0, bound: bound.area, optimal: tx.excess === 0 && isPerfect(m.area, m.jumpers, bound, topo.planar) };
         };
         const onBest = (components, wires, rawMetrics) => {

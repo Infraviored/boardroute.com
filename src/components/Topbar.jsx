@@ -1,5 +1,5 @@
 import React from 'react';
-import { MOBILE_MQ, LANDSCAPE_MQ, useIsMobile } from '../mobile.js';
+import { MOBILE_MQ, LANDSCAPE_MQ, PORTRAIT_MQ, useIsMobile } from '../mobile.js';
 import { createPortal } from 'react-dom';
 import {
   X,
@@ -749,6 +749,22 @@ export function Topbar({
           }
           #topbar .workflow-track { grid-column: 2; grid-row: 1; max-width: 460px; justify-self: center; }
           .mobile-more-btn { grid-column: 3; grid-row: 1; margin-left: 0; }
+        }
+        /* phone held upright: one slim row too (small wordmark, the steps without icons, menu), so
+           the board gets the height */
+        @media ${PORTRAIT_MQ} {
+          #topbar {
+            grid-template-columns: auto minmax(0, 1fr) auto;
+            grid-template-rows: 40px;
+            column-gap: 8px;
+            padding: max(4px, env(safe-area-inset-top, 0px)) max(8px, env(safe-area-inset-right, 0px)) 4px max(8px, env(safe-area-inset-left, 0px)) !important;
+          }
+          #topbar .logo { font-size: 11px; padding: 0 !important; }
+          #topbar .workflow-track { grid-column: 2; grid-row: 1; }
+          #topbar .workflow-track .flow-btn { min-height: 38px; padding: 0 6px 0 16px; gap: 0; font-size: var(--fs-13); }
+          #topbar .workflow-track .flow-btn:first-child { padding-left: 8px; }
+          #topbar .workflow-track .flow-btn svg { display: none; }
+          .mobile-more-btn { grid-column: 3; grid-row: 1; margin-left: 0; width: 40px; height: 40px; min-width: 40px; }
         }
 
         /* "Link copied" after Share link in the menu (the menu closes at once) */

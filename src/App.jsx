@@ -25,8 +25,8 @@ import { scoreState } from './engine/metrics.js';
 import { netCompletion } from './engine/net-completion.js';
 import { useBoardView } from './hooks/useBoardView.js';
 import { normalizeBoardView, photoTurn } from './engine/render-utils.js';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { MOBILE_MQ, isMobile } from './mobile.js';
+import { ChevronLeft, ChevronRight, List, SlidersHorizontal } from 'lucide-react';
+import { MOBILE_MQ, PORTRAIT_MQ, isMobile, isPortraitPhone } from './mobile.js';
 import { exampleLayout } from './example-layout.js';
 
 // the finished example a first visit opens with (an id in public/examples.json)
@@ -194,7 +194,8 @@ const [board, setBoard] = useState(() => {
     const down = (e) => {
       const t = e.touches[0], w = window.innerWidth;
       // checked per touch: turning the phone can switch between the phone and desktop layout
-      if (!isMobile() || document.querySelector('.overlay-bg')) { start = null; return; }
+      // upright the panels come from the tab bar at the bottom, not from the edges
+      if (!isMobile() || isPortraitPhone() || document.querySelector('.overlay-bg')) { start = null; return; }
       start = { x: t.clientX, y: t.clientY, edge: t.clientX < 24 ? 'left' : t.clientX > w - 24 ? 'right' : null };
     };
     const up = (e) => {
@@ -397,7 +398,10 @@ const [board, setBoard] = useState(() => {
       const bv = normalizeBoardView(boardView);
       const target = bv.boardCols || bv.boardRows ? { cols: bv.boardCols, rows: bv.boardRows } : null;
       // Wire only connects; the board limit applies to Compact
-      layoutRun.current = engine.layout(defs, refine ? { refine: true, target } : { firstOnly: true });
+      // the result lies the way the canvas does (tall on a phone held upright)
+      const ca = document.getElementById('ca');
+      const orient = ca && ca.clientHeight > ca.clientWidth ? 'portrait' : 'landscape';
+      layoutRun.current = engine.layout(defs, refine ? { refine: true, target, orient } : { firstOnly: true, orient });
       res = await layoutRun.current;
     } finally {
       layoutRun.current = null;
@@ -1088,7 +1092,7 @@ const [board, setBoard] = useState(() => {
             <ResultCard
               key={resultCard.tick}
               result={resultCard}
-              onClose={() => setResultCard(null)}
+              onClose={() => { setResultCard(null); setSnapCounter(c => c + 1); /* the board may use the room the card took */ }}
               onCompact={() => runLayout(true)}
               onExport={() => setIsExportOpen(true)}
               onShare={handleShareLink}
@@ -1139,6 +1143,16 @@ const [board, setBoard] = useState(() => {
       <button className={`mobile-edge right ${mobileDrawer ? 'hide' : ''}`} onClick={() => setMobileDrawer('inspector')} aria-label="Open inspector">
         <span>Inspector</span><ChevronLeft size={14} />
       </button>
+      {/* phone upright: Parts and Inspector as tabs in a bar at the bottom (the board buttons
+          of PcbCanvas sit at its right end); tapping the open one closes it */}
+      <nav className="mobile-tabbar" aria-label="Panels">
+        <button type="button" className={`mtab ${mobileDrawer === 'parts' ? 'on' : ''}`} onClick={() => setMobileDrawer(d => d === 'parts' ? null : 'parts')} aria-pressed={mobileDrawer === 'parts'}>
+          <List size={16} /><span>Parts</span>{board.components.length > 0 && <span className="mtab-count">{board.components.length}</span>}
+        </button>
+        <button type="button" className={`mtab ${mobileDrawer === 'inspector' ? 'on' : ''}`} onClick={() => setMobileDrawer(d => d === 'inspector' ? null : 'inspector')} aria-pressed={mobileDrawer === 'inspector'}>
+          <SlidersHorizontal size={16} /><span>Inspector</span>
+        </button>
+      </nav>
       <ExamplesOverlay isOpen={!!examplesOpen} firstVisit={examplesOpen === 'first'} examples={examples} onClose={closeExamples} onSelect={loadExample} />
       <FastTooltips />
       <LibraryOverlay isOpen={isLibraryOpen} onClose={() => { setIsLibraryOpen(false); setReplacing(null); }} onSelect={(c) => (replacing ? handleReplaceWith(c) : handleAddFromLibrary(c))}
@@ -1187,7 +1201,7 @@ const [board, setBoard] = useState(() => {
         .intro-actions { display: flex; gap: 8px; flex-shrink: 0; }
         .intro-close { background: none; border: none; color: var(--txt1); font-size: var(--fs-18); line-height: 1; cursor: pointer; padding: 4px 8px; border-radius: 6px; }
         .intro-close:hover { color: var(--txt0); background: var(--bg4); }
-        .mobile-drawer-backdrop, .mobile-edge { display: none; }
+        .mobile-drawer-backdrop, .mobile-edge, .mobile-tabbar { display: none; }
 
         @media ${MOBILE_MQ} {
           .intro-strip { margin: 0; border-radius: 0; border-width: 0 0 1px; padding: 6px 4px 6px 10px; flex-wrap: nowrap; gap: 8px; }
@@ -1286,6 +1300,42 @@ const [board, setBoard] = useState(() => {
             transform: translateX(0) !important;
             pointer-events: auto !important;
           }
+        }
+
+        /* Phone upright: a tab bar at the bottom (Parts, Inspector, then the board buttons), the
+           panels as sheets rising above it; the canvas ends at the bar, nothing lies on the board */
+        @media ${PORTRAIT_MQ} {
+          .mobile-edge { display: none !important; }
+          .mobile-tabbar {
+            display: flex; align-items: center; gap: 6px; flex-shrink: 0;
+            height: calc(52px + env(safe-area-inset-bottom, 0px));
+            padding: 0 max(8px, env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) max(8px, env(safe-area-inset-left, 0px));
+            background: var(--bg1); border-top: 1px solid var(--border);
+            position: relative; z-index: 160;
+          }
+          .mtab {
+            display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px;
+            border-radius: var(--radius-md); background: var(--bg3); border: 1px solid var(--border2);
+            color: var(--txt1); font-size: var(--fs-13); font-weight: 600; cursor: pointer;
+          }
+          .mtab.on { color: var(--txt0); background: var(--bg4); border-color: var(--blu-bright); }
+          .mtab-count { font-size: var(--fs-11); color: var(--txt2); font-weight: 600; }
+          .mobile-drawer-backdrop { bottom: calc(52px + env(safe-area-inset-bottom, 0px)); }
+          #lsb, #rsb {
+            top: auto !important;
+            bottom: calc(52px + env(safe-area-inset-bottom, 0px)) !important;
+            left: 0 !important; right: 0 !important;
+            width: 100% !important;
+            height: min(72dvh, 640px) !important;
+            border: 1px solid var(--border2) !important; border-bottom: 0 !important;
+            border-radius: 14px 14px 0 0 !important;
+            transform: translateY(calc(100% + 60px)) !important;
+          }
+          #lsb.mobile-open, #rsb.mobile-open { transform: translateY(0) !important; }
+          /* the sheet scrolls as a whole (the parts list does not get squeezed to two rows), and the
+             Parts sheet needs no empty head: its tab and the dimmed board close it */
+          #lsb .parts-section { flex: none !important; overflow: visible !important; }
+          #lsb .mobile-sheet-head { display: none !important; }
         }
       `}} />
     </div>

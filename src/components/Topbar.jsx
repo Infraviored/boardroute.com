@@ -460,10 +460,12 @@ export function Topbar({
           .logo-sep { display: none; }
         }
 
+        /* the coloured bars run edge to edge: no inner padding, the track's rounding cuts them */
         .workflow-track {
           display: flex;
           gap: 0;
-          padding: 2px;
+          padding: 0;
+          overflow: hidden;
           background: rgba(0,0,0,0.22);
           border-radius: 10px;
           border: 1px solid var(--border);
@@ -484,25 +486,18 @@ export function Topbar({
           transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, opacity 0.14s ease, box-shadow 0.14s ease, transform 0.14s ease;
           position: relative;
           border-radius: 0;
-          clip-path: polygon(
-            calc(100% - 10px) 0%, 
-            100% 50%, 
-            calc(100% - 10px) 100%, 
-            0% 100%, 
-            10px 50%, 
-            0% 0%
-          );
+          /* the top 3 px (the bar) reach past the chevron's corner, under the next step, so the
+             bars of neighbouring steps meet without a gap */
+          clip-path: polygon(0% 0%, 100% 0%, 100% 3px, calc(100% - 9px) 3px, 100% 50%, calc(100% - 10px) 100%, 0% 100%, 10px 50%);
           margin-left: -9px;
         }
         
         .flow-btn:first-child {
-          border-radius: 8px 0 0 8px;
           padding-left: 20px;
           margin-left: 0;
-          clip-path: polygon(calc(100% - 10px) 0%, 100% 50%, calc(100% - 10px) 100%, 0% 100%, 0% 0%);
+          clip-path: polygon(0% 0%, 100% 0%, 100% 3px, calc(100% - 9px) 3px, 100% 50%, calc(100% - 10px) 100%, 0% 100%);
         }
         .flow-btn:last-child {
-          border-radius: 0 8px 8px 0;
           padding-right: 20px;
           clip-path: polygon(100% 0%, 100% 100%, 0% 100%, 10px 50%, 0% 0%);
         }
@@ -756,15 +751,16 @@ export function Topbar({
           #topbar {
             grid-template-columns: auto minmax(0, 1fr) auto;
             grid-template-rows: 40px;
-            column-gap: 8px;
-            padding: max(4px, env(safe-area-inset-top, 0px)) max(8px, env(safe-area-inset-right, 0px)) 4px max(8px, env(safe-area-inset-left, 0px)) !important;
+            column-gap: 6px;
+            padding: max(4px, env(safe-area-inset-top, 0px)) max(2px, env(safe-area-inset-right, 0px)) 4px max(6px, env(safe-area-inset-left, 0px)) !important;
           }
-          #topbar .logo { font-size: 11px; padding: 0 !important; }
+          #topbar .logo { font-size: 13.5px; padding: 0 !important; }
           #topbar .workflow-track { grid-column: 2; grid-row: 1; }
           #topbar .workflow-track .flow-btn { min-height: 38px; padding: 0 6px 0 16px; gap: 0; font-size: var(--fs-13); }
           #topbar .workflow-track .flow-btn:first-child { padding-left: 8px; }
           #topbar .workflow-track .flow-btn svg { display: none; }
-          .mobile-more-btn { grid-column: 3; grid-row: 1; margin-left: 0; width: 40px; height: 40px; min-width: 40px; }
+          /* the menu: just its three dots, no box, so the steps get the room */
+          .mobile-more-btn { grid-column: 3; grid-row: 1; margin-left: 0; width: 28px; height: 40px; min-width: 28px; background: none; border: 0; }
         }
 
         /* "Link copied" after Share link in the menu (the menu closes at once) */

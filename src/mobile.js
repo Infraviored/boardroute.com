@@ -31,8 +31,11 @@ function subscribe(q) {
 }
 const subMobile = subscribe(MOBILE_MQ);
 const subTouch = subscribe(TOUCH_MQ);
+const subPortrait = subscribe(PORTRAIT_MQ);
 
 /** true while the phone layout is active; re-renders on rotation / resize */
 export const useIsMobile = () => useSyncExternalStore(subMobile, isMobile, () => false);
+/** true while a phone is held upright (PORTRAIT_MQ) */
+export const useIsPortraitPhone = () => useSyncExternalStore(subPortrait, isPortraitPhone, () => false);
 /** true on a touch-first device */
 export const useIsTouch = () => useSyncExternalStore(subTouch, isTouch, () => false);

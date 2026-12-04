@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from "react";
-import { MOBILE_MQ, LANDSCAPE_MQ, PORTRAIT_MQ, isMobile, isPortraitPhone } from '../mobile.js';
+import { createPortal } from 'react-dom';
+import { MOBILE_MQ, LANDSCAPE_MQ, PORTRAIT_MQ, isMobile, isPortraitPhone, useIsPortraitPhone } from '../mobile.js';
 import {
     SP,
     generateWiresSVG,
@@ -36,6 +37,14 @@ function resultCardInset(svg) {
     return Math.min(Math.max(0, s.bottom - c.top + 8), s.height / 2);
 }
 
+// Phone upright: the Parts / Inspector tabs and the board buttons lie over the bottom of the
+// canvas (App's .mobile-tabbar); a fit keeps the board above them
+function dockInset() {
+    if (!isPortraitPhone()) return 0;
+    const row = document.querySelector('.mobile-tabbar .mdock-row');
+    return row ? row.getBoundingClientRect().height : 0;
+}
+
 // Centre and zoom that fit bounds b into the viewport
 function fitView(b, viewport) {
     const bbW = (b.maxCol - b.minCol + 1) * SP;
@@ -48,8 +57,8 @@ function fitView(b, viewport) {
     // (24 px + a gap each side)
     const upright = mobile && isPortraitPhone();
     const tabRoom = mobile && !upright && viewport.width > 0 ? (viewport.width - 64) / viewport.width : 1;
-    const targetCoverageX = Math.min(upright ? 0.9 : mobile ? 0.88 : CAMERA_CONFIG.TARGET_COVERAGE, tabRoom);
-    const targetCoverageY = upright ? 0.9 : mobile ? (portrait ? 0.70 : 0.80) : CAMERA_CONFIG.TARGET_COVERAGE;
+    const targetCoverageX = Math.min(upright ? 0.94 : mobile ? 0.88 : CAMERA_CONFIG.TARGET_COVERAGE, tabRoom);
+    const targetCoverageY = upright ? 0.94 : mobile ? (portrait ? 0.70 : 0.80) : CAMERA_CONFIG.TARGET_COVERAGE;
     return {
         targetCX: (b.minCol + b.maxCol + 1) / 2 * SP,
         targetCY: (b.minRow + b.maxRow + 1) / 2 * SP,
@@ -357,6 +366,9 @@ export function PcbCanvas({
 
     const [trackingMode, setTrackingMode] = useState(TRACKING_MODES.NONE);
     const [isAutoTracking, setIsAutoTracking] = useState(true);
+    const portraitPhone = useIsPortraitPhone();
+    const [dockEl, setDockEl] = useState(null);
+    useEffect(() => { setDockEl(portraitPhone ? document.getElementById('mobile-dock-tools') : null); }, [portraitPhone]);
 
     useEffect(() => {
         if (!svgRef.current) return;
@@ -549,7 +561,7 @@ export function PcbCanvas({
             // always the current bounds: a snap requested while the engine's new board is still
             // arriving (load, end of a run) must fit the board that ends up there, not the old one
             // a snap frames the board in the part of the canvas the result card leaves free
-            const snapView = isSnap ? { width: viewport.width, height: viewport.height - resultCardInset(svgRef.current) } : viewport;
+            const snapView = isSnap ? { width: viewport.width, height: viewport.height - Math.max(resultCardInset(svgRef.current), dockInset()) } : viewport;
             if (b) ({ targetCX, targetCY, fitZoom } = fitView(b, snapView));
             else return;
 
@@ -844,7 +856,8 @@ export function PcbCanvas({
             </svg>
 
             {solder && <div className="side-badge">Solder side, mirrored like the board turned over, view only</div>}
-            <div className="canvas-controls">
+            {(() => { const controls = (
+            <div className="canvas-controls" onPointerDown={(e) => e.stopPropagation()} onMouseDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()}>
                 <button className={`cbtn coords-btn ${boardView?.showCoords ? 'on' : ''}`} onClick={onToggleCoords} title={boardView?.showCoords ? 'Hide hole coordinates (H)' : 'Show hole coordinates (H); board size and numbering: Export'}>
                     <Hash size={18} />
                 </button>
@@ -867,7 +880,9 @@ export function PcbCanvas({
                 }} title={isAutoTracking ? "Disable auto-tracking" : "Enable auto-tracking"} style={{ color: isAutoTracking ? 'var(--grn-bright)' : 'inherit' }}>
                     <Crosshair size={18} />
                 </button>
-            </div>
+            </div>);
+            // phone upright: in the tab row at the bottom (App), not over the board
+            return dockEl ? createPortal(controls, dockEl) : controls; })()}
 
             <style dangerouslySetInnerHTML={{
                 __html: `
@@ -934,16 +949,12 @@ export function PcbCanvas({
                 @media ${LANDSCAPE_MQ} {
                   .canvas-controls, .canvas-container.pb-active .canvas-controls { right: max(40px, calc(14px + env(safe-area-inset-right))); grid-template-columns: repeat(2, 44px); }
                 }
-                /* phone upright: coordinates, solder side and fit sit in the tab bar at the bottom
-                   (App), off the board; zooming is a pinch there */
+                /* phone upright: coordinates, solder side and fit sit in the tab row at the bottom
+                   (portalled into App's #mobile-dock-tools), off the board; zooming is a pinch */
                 @media ${PORTRAIT_MQ} {
-                  .canvas-controls, .canvas-container.pb-active .canvas-controls {
-                    position: fixed; top: auto; right: max(8px, env(safe-area-inset-right, 0px));
-                    bottom: calc(6px + env(safe-area-inset-bottom, 0px));
-                    display: flex; flex-direction: row; gap: 6px; z-index: 170;
-                  }
-                  .canvas-controls .cbtn { width: 40px; height: 40px; box-shadow: none; background: var(--bg3); border-color: var(--border2); }
-                  .canvas-controls .zoom-btn, .canvas-controls .track-btn { display: none; }
+                  #mobile-dock-tools .canvas-controls { position: static; display: flex; flex-direction: row; gap: 6px; }
+                  #mobile-dock-tools .cbtn { width: 38px; height: 38px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,.45); background: color-mix(in srgb, var(--bg2), transparent 8%); border-color: var(--border2); }
+                  #mobile-dock-tools .zoom-btn, #mobile-dock-tools .track-btn { display: none; }
                 }
             `}} />
         </div>

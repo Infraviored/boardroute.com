@@ -11,8 +11,7 @@ export const LANDSCAPE_MQ = '(max-height: 500px) and (orientation: landscape) an
 
 // A phone held upright (or any narrow window taller than wide): one-row top bar, Parts / Inspector
 // as tabs in the bottom corners that pull up their sheets, the board buttons as a pill between
-// them. A subset of
-// MOBILE_MQ; never overlaps LANDSCAPE_MQ (that needs landscape).
+// them. A subset of MOBILE_MQ; never overlaps LANDSCAPE_MQ (that needs landscape).
 export const PORTRAIT_MQ = '(max-width: 768px) and (orientation: portrait)';
 
 // Touch as the main input: bigger hit areas, no hover-only hints, no "Ctrl+V".
@@ -32,11 +31,8 @@ function subscribe(q) {
 }
 const subMobile = subscribe(MOBILE_MQ);
 const subTouch = subscribe(TOUCH_MQ);
-const subPortrait = subscribe(PORTRAIT_MQ);
 
 /** true while the phone layout is active; re-renders on rotation / resize */
 export const useIsMobile = () => useSyncExternalStore(subMobile, isMobile, () => false);
-/** true while a phone is held upright (PORTRAIT_MQ) */
-export const useIsPortraitPhone = () => useSyncExternalStore(subPortrait, isPortraitPhone, () => false);
 /** true on a touch-first device */
 export const useIsTouch = () => useSyncExternalStore(subTouch, isTouch, () => false);

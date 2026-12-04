@@ -573,11 +573,9 @@ export function PcbCanvas({
         const btn = e.target.closest?.('.cbtn');
         if (!h.touch || !btn || !btn.title) return;
         h.x = e.clientX; h.y = e.clientY;
-        const bar = e.currentTarget;
         h.timer = setTimeout(() => {
             h.fired = true;
-            const b = btn.getBoundingClientRect(), r = bar.getBoundingClientRect();
-            setCtlHint({ text: btn.title, x: b.left + b.width / 2 - r.left });
+            setCtlHint(btn.title);
             clearTimeout(h.hide); h.hide = setTimeout(() => setCtlHint(null), 1500);
         }, 450);
     }, []);
@@ -857,7 +855,7 @@ export function PcbCanvas({
 
 
     return (
-        <div ref={containerRef} className={`canvas-container ${isProcessing ? 'pb-active' : ''}`} onPointerDown={handlePointerDown} onPointerMove={handlePointerMove} onPointerUp={handlePointerUp} onPointerCancel={handlePointerUp}onPointerLeave={handlePointerUp} onMouseDown={handleMouseDown} onContextMenu={(e) => e.preventDefault()} style={{ width: '100%', height: '100%', position: 'relative', overflow: 'hidden', cursor: activePin ? 'crosshair' : (isPanning || draggingId ? 'grabbing' : 'crosshair'), background: '#050706', touchAction: 'none', '--pb-height': '240px' }}>
+        <div ref={containerRef} className={`canvas-container ${isProcessing ? 'pb-active' : ''}`} onPointerDown={handlePointerDown} onPointerMove={handlePointerMove} onPointerUp={handlePointerUp} onPointerCancel={handlePointerUp} onPointerLeave={handlePointerUp} onMouseDown={handleMouseDown} onContextMenu={(e) => e.preventDefault()} style={{ width: '100%', height: '100%', position: 'relative', overflow: 'hidden', cursor: activePin ? 'crosshair' : (isPanning || draggingId ? 'grabbing' : 'crosshair'), background: '#050706', touchAction: 'none', '--pb-height': '240px' }}>
             <div ref={holesRef} className="holes-layer dim" />
             <div ref={holesLitRef} className="holes-layer lit" />
             <div ref={vignetteRef} className="vignette-layer" />
@@ -935,7 +933,7 @@ export function PcbCanvas({
                 onPointerMove={ctlMove} onPointerCancel={ctlRelease} onPointerLeave={ctlRelease}
                 onClickCapture={(e) => { if (ctlHold.current.fired) { e.preventDefault(); e.stopPropagation(); ctlHold.current.fired = false; } }}
                 onContextMenu={(e) => { if (ctlHold.current.touch) e.preventDefault(); }}>
-                {ctlHint && <div className="cbtn-hint" role="status" style={{ '--hint-x': `${ctlHint.x}px` }}>{ctlHint.text}</div>}
+                {ctlHint && <div className="cbtn-hint" role="status">{ctlHint}</div>}
                 <button className={`cbtn coords-btn ${boardView?.showCoords ? 'on' : ''}`} onClick={onToggleCoords} title={boardView?.showCoords ? 'Hide hole coordinates (H)' : 'Show hole coordinates (H); board size and numbering: Export'}>
                     <Hash size={18} />
                 </button>
@@ -1033,7 +1031,7 @@ export function PcbCanvas({
                    made fixed elements drift on Android Chrome). */
                 @media ${PORTRAIT_MQ} {
                   .canvas-controls, .canvas-container.pb-active .canvas-controls {
-                    top: auto; left: auto; right: 6px; bottom: calc(48px + var(--sab, 0px));
+                    top: auto; left: auto; right: 6px; bottom: calc(var(--bottom-nav-height) + 2px);
                     display: flex; flex-direction: row; gap: 2px; padding: 3px;
                     background: color-mix(in srgb, var(--bg2), transparent 6%);
                     border: 1px solid var(--border2); border-radius: 13px;

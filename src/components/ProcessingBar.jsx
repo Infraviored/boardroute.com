@@ -103,7 +103,7 @@ export function ProcessingBar({ status, bestSnapshot, onGoodEnough }) {
               {/* the red rings on the board (phone upright only, see CSS): what they mean */}
               {bestSnapshot && <div className="pb-legend"><span className="pb-legend-dot" aria-hidden="true" />Red rings: spots the solver is still sorting out</div>}
               <button className="pb-btn-glass" onClick={onGoodEnough} disabled={status.isProcessing && !bestSnapshot}>
-                <span className="pb-btn-long">Apply current best</span><span className="pb-btn-short">Use best</span>
+                Apply current best
               </button>
             </>
           )}
@@ -303,21 +303,21 @@ export function ProcessingBar({ status, bestSnapshot, onGoodEnough }) {
         }
         .pb-preview-wrap.success {
         }
-        /* Compact: the purple of its step in the top bar; gold once the board is provably perfect */
-                                        #proc-bar.perfect { border-top-color: var(--acc); }
-        #proc-bar.perfect .pb-title { color: var(--acc-hover); }
         /* Wire runs in its step colour (green), like its result card */
         #proc-bar.mode-wire {
-          --acc: var(--step-wire); --acc-hover: var(--step-wire); --acc-subtle: rgba(63, 185, 80, 0.14);
-          --ui-primary: #238636; --ui-primary-hover: var(--step-wire); --ui-primary-active: #1f7a30;
-          --ui-primary-border: rgba(63, 185, 80, 0.45); --ui-primary-text: #fff;
+          --acc: var(--step-wire); --acc-hover: var(--step-wire); --acc-subtle: color-mix(in srgb, var(--step-wire), transparent 86%);
+          --ui-primary: var(--ui-green); --ui-primary-hover: var(--step-wire); --ui-primary-active: var(--ui-green-active);
+          --ui-primary-border: color-mix(in srgb, var(--step-wire), transparent 55%); --ui-primary-text: #fff;
         }
         /* Compact runs in its step colour (purple), like its result card */
         #proc-bar.mode-compact {
-          --acc: var(--step-compact); --acc-hover: var(--step-compact); --acc-subtle: rgba(163, 113, 247, 0.14);
+          --acc: var(--step-compact); --acc-hover: var(--step-compact); --acc-subtle: color-mix(in srgb, var(--step-compact), transparent 86%);
           --ui-primary: var(--ui-purple); --ui-primary-hover: var(--step-compact); --ui-primary-active: var(--ui-purple-active);
-          --ui-primary-border: rgba(163, 113, 247, 0.45); --ui-primary-text: var(--ui-purple-text);
+          --ui-primary-border: color-mix(in srgb, var(--step-compact), transparent 55%); --ui-primary-text: var(--ui-purple-text);
         }
+        /* a provably perfect board is gold, whatever step colour the run wore (--ui-accent is the root's gold) */
+        #proc-bar.perfect { border-top-color: var(--ui-accent); }
+        #proc-bar.perfect .pb-title { color: var(--ui-accent-hover); }
         #proc-bar.results { border-top-color: var(--acc); background: var(--bg2); }
 
         @media ${MOBILE_MQ} {
@@ -368,11 +368,8 @@ export function ProcessingBar({ status, bestSnapshot, onGoodEnough }) {
             font-size: 1.1rem;
           }
         }
-        .pb-btn-short { display: none; }
         .pb-legend { display: none; }
-        /* Phone upright: a slim panel at the bottom (the Parts/Inspector tabs step aside during a
-           run): title and the stop
-           button in one row, the numbers small below, the bar, one line of detail */
+        /* Phone upright: a panel at the bottom (the Parts/Inspector tabs step aside during a run) */
         @media ${PORTRAIT_MQ} {
           /* phone upright: one column (title, the best on its own line, wire length, bar, note,
              legend, button); the picture of the best sits at the right of the first lines */
@@ -398,7 +395,7 @@ export function ProcessingBar({ status, bestSnapshot, onGoodEnough }) {
           .pb-legend { display: flex; align-items: center; gap: 7px; margin: -2px 0 0; font-size: var(--fs-12); line-height: 1.3; color: var(--txt1); }
           .pb-legend-dot { flex-shrink: 0; width: 11px; height: 11px; border-radius: 50%; border: 2px solid #ef5350; box-sizing: border-box; }
           /* the stop button is a quiet outline, not the loudest thing on the panel */
-          .pb-left > .pb-btn-glass { order: 99; width: 100%; min-height: 38px; height: 38px; margin: 4px 0 0; font-size: var(--fs-14, 14px); background: transparent; box-shadow: none; color: var(--acc-hover, var(--acc)); border-color: color-mix(in srgb, var(--acc), transparent 50%); }
+          .pb-left > .pb-btn-glass { order: 99; width: 100%; min-height: 38px; height: 38px; margin: 4px 0 0; font-size: 14px; background: transparent; box-shadow: none; color: var(--acc-hover, var(--acc)); border-color: color-mix(in srgb, var(--acc), transparent 50%); }
           .res-grid { gap: 10px; }
           #proc-bar.results .res-val { font-size: 1.05rem; }
         }

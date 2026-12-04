@@ -353,22 +353,17 @@ export function ProcessingBar({ status, bestSnapshot, onGoodEnough }) {
            run): title and the stop
            button in one row, the numbers small below, the bar, one line of detail */
         @media ${PORTRAIT_MQ} {
-          .pb-btn-long { display: none; }
-          .pb-btn-short { display: inline; }
-          #proc-bar { padding: 8px 12px calc(10px + var(--sab, 0px)); border-radius: 12px 12px 0 0; border: 1px solid var(--border2); border-top: 1px solid var(--acc); box-shadow: 0 -6px 20px rgba(0,0,0,.45); }
-          .pb-left {
-            display: grid; grid-template-columns: minmax(0, 1fr) auto;
-            column-gap: 10px; row-gap: 5px; align-items: center;
-          }
-          .pb-left > * { grid-column: 1 / -1; }
-          .pb-left > .pb-title { grid-column: 1; grid-row: 1; font-size: var(--fs-13); }
-          .pb-left > .pb-btn-glass { grid-column: 2; grid-row: 1; width: auto; min-height: 32px; height: 32px; margin: 0; padding: 0 12px; font-size: var(--fs-12); }
-          .active-metrics { gap: 14px; padding: 0; }
-          .active-metrics .res-item { flex-direction: row; align-items: baseline; gap: 5px; }
-          .res-label { font-size: var(--fs-11); margin: 0; }
-          .res-val, .res-val.small { font-size: var(--fs-13); }
+          /* phone upright: one column with room for everything (title, numbers, bar, note, button) */
+          #proc-bar { padding: 14px 16px calc(14px + var(--sab, 0px)); border-radius: 14px 14px 0 0; border: 1px solid var(--border2); border-top: 1px solid var(--acc); box-shadow: 0 -6px 20px rgba(0,0,0,.45); }
+          .pb-left { display: flex; flex-direction: column; gap: 10px; }
+          .pb-left > .pb-title { font-size: var(--fs-15); line-height: 1.3; }
+          .pb-left > .pb-btn-glass { order: 99; width: 100%; min-height: 42px; height: 42px; margin: 2px 0 0; font-size: var(--fs-15); }
+          .active-metrics { gap: 18px; padding: 0; flex-wrap: wrap; }
+          .active-metrics .res-item { flex-direction: row; align-items: baseline; gap: 6px; }
+          .res-label { font-size: var(--fs-13); margin: 0; }
+          .res-val, .res-val.small { font-size: var(--fs-15); }
           .pb-track { height: 6px; }
-          .pb-detail { margin: 0; font-size: var(--fs-11); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+          .pb-detail { margin: 0; font-size: var(--fs-13); line-height: 1.35; white-space: normal; }
           .res-grid { gap: 10px; }
           #proc-bar.results .res-val { font-size: 1.05rem; }
         }

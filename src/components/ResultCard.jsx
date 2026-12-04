@@ -110,7 +110,7 @@ export function ResultCard({ result, onClose, onCompact, onExport, onShare }) {
           padding: 12px 14px 14px; border-radius: var(--radius-xl);
           background: var(--glass-bg); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
           border: 1px solid var(--glass-border);
-          box-shadow: var(--shadow-premium);
+          box-shadow: var(--shadow-premium), inset 0 2px 0 -0.5px color-mix(in srgb, var(--rc-step), transparent 30%);
           animation: rc-in 0.35s cubic-bezier(0.16, 1, 0.3, 1);
           font-family: 'Inter', system-ui, sans-serif;
         }
@@ -118,8 +118,8 @@ export function ResultCard({ result, onClose, onCompact, onExport, onShare }) {
         .result-card.is-compact { --rc-step: var(--step-compact); }
         @keyframes rc-in { from { opacity: 0; transform: translate(-50%, 16px); } to { opacity: 1; transform: translate(-50%, 0); } }
         .rc-head { display: flex; align-items: center; gap: 7px; min-width: 0; }
-        .rc-ok { color: var(--txt1); flex-shrink: 0; }
-        .rc-title { flex: 1; font-weight: 600; font-size: var(--fs-13); color: var(--txt1); letter-spacing: 0.01em; }
+        .rc-ok { color: var(--rc-step); flex-shrink: 0; }
+        .rc-title { flex: 1; font-weight: 600; font-size: var(--fs-13); color: var(--rc-step); letter-spacing: 0.01em; }
         .rc-close { background: none; border: none; color: var(--txt1); cursor: pointer; padding: 4px; margin: -4px -6px -4px 0; border-radius: var(--radius-sm); display: flex; flex-shrink: 0; }
         .rc-close:hover { color: var(--txt0); background: var(--ui-ghost-hover); }
         .rc-body { display: flex; align-items: center; gap: 14px; margin: 8px 0 14px; min-width: 0; }
@@ -143,8 +143,8 @@ export function ResultCard({ result, onClose, onCompact, onExport, onShare }) {
         .rc-btn:active:not(:disabled) { background: var(--ui-neutral-active); }
         .rc-btn:disabled { opacity: 0.6; cursor: default; }
         /* Compact is always the purple step, outlined so it never fights the card's own colour */
-        .rc-btn.compact { color: var(--step-compact); border-color: color-mix(in srgb, var(--step-compact), transparent 50%); }
-        .rc-btn.compact:hover:not(:disabled) { background: color-mix(in srgb, var(--step-compact), transparent 86%); border-color: var(--step-compact); }
+        .rc-btn.compact { color: var(--rc-step); border-color: color-mix(in srgb, var(--rc-step), transparent 50%); }
+        .rc-btn.compact:hover:not(:disabled) { background: color-mix(in srgb, var(--rc-step), transparent 86%); border-color: var(--rc-step); }
         .rc-btn.primary { background: var(--ui-purple); border-color: var(--ui-purple); color: var(--ui-purple-text); }
         .rc-btn.primary:hover:not(:disabled) { background: var(--ui-purple-hover); }
         .rc-btn.primary:active:not(:disabled) { background: var(--ui-purple-active); }
@@ -181,9 +181,9 @@ export function ResultCard({ result, onClose, onCompact, onExport, onShare }) {
           .rc-btn svg { display: none; }
           .rc-btn.compact.again { color: var(--txt0); border-color: var(--border2); }
           .rc-btn.compact.again:hover:not(:disabled) { background: var(--ui-neutral-hover); border-color: var(--border2); }
-          .rc-btn.compact.next { background: var(--ui-purple); border-color: var(--ui-purple); color: var(--ui-purple-text); }
-          .rc-btn.compact.next:hover:not(:disabled) { background: var(--ui-purple-hover); border-color: var(--ui-purple-hover); }
-          .rc-btn.compact.next:active:not(:disabled) { background: var(--ui-purple-active); }
+          .rc-btn.compact.next { background: #238636; border-color: #238636; color: #fff; }
+          .rc-btn.compact.next:hover:not(:disabled) { background: #2ea043; border-color: #2ea043; }
+          .rc-btn.compact.next:active:not(:disabled) { background: #1f7a32; }
         }
         @media ${LANDSCAPE_MQ} {
           .result-card { width: min(420px, calc(100% - 260px)); padding: 8px 12px 10px; }

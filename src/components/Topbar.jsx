@@ -521,6 +521,21 @@ export function Topbar({
           color: var(--txt0);
           z-index: 5;
           opacity: 1 !important; /* Force visibility even if disabled */
+          filter: none !important; /* disabled steps are greyed (index.css); the running one keeps its colour */
+          animation: flow-run-pulse 1.6s ease-in-out infinite;
+        }
+        .flow-btn.processing::before { animation: flow-run-bar 1.6s ease-in-out infinite; }
+        /* the running step breathes in its own colour: bar, tint and text together */
+        @keyframes flow-run-pulse {
+          0%, 100% { background-image: linear-gradient(color-mix(in srgb, var(--flow-color), transparent 93%), color-mix(in srgb, var(--flow-color), transparent 93%)); color: var(--txt0); }
+          50% { background-image: linear-gradient(color-mix(in srgb, var(--flow-color), transparent 78%), color-mix(in srgb, var(--flow-color), transparent 78%)); color: color-mix(in srgb, var(--flow-color), white 35%); }
+        }
+        @keyframes flow-run-bar {
+          0%, 100% { opacity: 0.45; box-shadow: none; }
+          50% { opacity: 1; box-shadow: 0 0 10px var(--flow-color); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .flow-btn.processing, .flow-btn.processing::before { animation: none; }
         }
 
         .flow-btn.completed svg { color: var(--flow-color); opacity: 0.9; }

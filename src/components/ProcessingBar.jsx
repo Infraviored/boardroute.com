@@ -51,11 +51,17 @@ export function ProcessingBar({ status, bestSnapshot, onGoodEnough }) {
     );
   };
 
+  // "Compacting… best 6×10 = 60 holes": the best gets a line of its own on phones upright
+  const titleParts = (t) => {
+    const m = /^(.*?…)\s+best\s+(.+)$/.exec(t);
+    return m ? <><span className="pb-head">{m[1]}</span> <span className="pb-best">best {m[2]}</span></> : t;
+  };
+
   const isShown = active || !!results;
   const improved = results?.improved;
 
   return (
-    <div id="proc-bar" ref={barRef} className={`${results ? "results" : ""} ${isShown ? "shown" : ""} ${status.mode === 'compact' ? "mode-compact" : ""} ${status.best?.optimal ? "perfect" : ""}`}>
+    <div id="proc-bar" ref={barRef} className={`${results ? "results" : ""} ${isShown ? "shown" : ""} ${status.mode === 'compact' ? "mode-compact" : status.mode === 'wire' ? "mode-wire" : ""} ${status.best?.optimal ? "perfect" : ""}`}>
       <div className="pb-content-wrap">
         <div className="pb-left">
           {results ? (
@@ -86,7 +92,7 @@ export function ProcessingBar({ status, bestSnapshot, onGoodEnough }) {
             </>
           ) : (
             <>
-              <div className="pb-title">{status.title || 'Processing...'}</div>
+              <div className="pb-title">{titleParts(status.title || 'Processing...')}</div>
               {renderMetrics(status.best)}
               {/* Before the first layout there is nothing to measure progress against; after it, the
                   bar fills up as time passes without an improvement and the search stops when full. */}
@@ -298,6 +304,18 @@ export function ProcessingBar({ status, bestSnapshot, onGoodEnough }) {
         /* Compact: the purple of its step in the top bar; gold once the board is provably perfect */
                                         #proc-bar.perfect { border-top-color: var(--acc); }
         #proc-bar.perfect .pb-title { color: var(--acc-hover); }
+        /* Wire runs in its step colour (green), like its result card */
+        #proc-bar.mode-wire {
+          --acc: var(--step-wire); --acc-hover: var(--step-wire); --acc-subtle: rgba(63, 185, 80, 0.14);
+          --ui-primary: #238636; --ui-primary-hover: var(--step-wire); --ui-primary-active: #1f7a30;
+          --ui-primary-border: rgba(63, 185, 80, 0.45); --ui-primary-text: #fff;
+        }
+        /* Compact runs in its step colour (purple), like its result card */
+        #proc-bar.mode-compact {
+          --acc: var(--step-compact); --acc-hover: var(--step-compact); --acc-subtle: rgba(163, 113, 247, 0.14);
+          --ui-primary: var(--ui-purple); --ui-primary-hover: var(--step-compact); --ui-primary-active: var(--ui-purple-active);
+          --ui-primary-border: rgba(163, 113, 247, 0.45); --ui-primary-text: var(--ui-purple-text);
+        }
         #proc-bar.results { border-top-color: var(--acc); background: var(--bg2); }
 
         @media ${MOBILE_MQ} {
@@ -356,7 +374,10 @@ export function ProcessingBar({ status, bestSnapshot, onGoodEnough }) {
           /* phone upright: one column with room for everything (title, numbers, bar, note, button) */
           #proc-bar { padding: 14px 16px calc(14px + var(--sab, 0px)); border-radius: 14px 14px 0 0; border: 1px solid var(--border2); border-top: 1px solid var(--acc); box-shadow: 0 -6px 20px rgba(0,0,0,.45); }
           .pb-left { display: flex; flex-direction: column; gap: 10px; }
-          .pb-left > .pb-title { font-size: var(--fs-15); line-height: 1.3; }
+          .pb-left > .pb-title { font-size: 1rem; line-height: 1.3; }
+          .pb-title .pb-best { display: block; margin-top: 4px; font-size: var(--fs-15); font-weight: 600; color: var(--acc-hover, var(--acc)); }
+          .pb-title .pb-best::first-letter { text-transform: uppercase; }
+          .pb-left:has(.pb-best) .active-metrics .res-item:first-child { display: none; }
           .pb-left > .pb-btn-glass { order: 99; width: 100%; min-height: 42px; height: 42px; margin: 2px 0 0; font-size: var(--fs-15); }
           .active-metrics { gap: 18px; padding: 0; flex-wrap: wrap; }
           .active-metrics .res-item { flex-direction: row; align-items: baseline; gap: 6px; }

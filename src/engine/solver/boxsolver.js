@@ -44,7 +44,7 @@ function remapRoute(route, oldW, newW, newH, dx, dy) {
 }
 
 // Engine components -> placement (null if a part is missing or its footprint changed).
-function placementFromEngine(model, comps) {
+export function placementFromEngine(model, comps) {
     const byId = new Map(comps.map(c => [c.id, c]));
     const n = model.comps.length;
     const pl = { ox: new Int32Array(n), oy: new Int32Array(n), rot: new Int32Array(n) };

@@ -105,6 +105,9 @@ export class BoxRouter {
         this.heap = new Heap(N * 4);
         this.netPinCells = model.netNames.map(() => []);
         this.turnCost = 0.2;
+        // Extra cost per wire of another net in the 4 holes around a step (0 = off; the
+        // polish pass uses it to keep nets apart where there is room).
+        this.spacing = 0;
         // Jumper wires: a straight insulated wire on the component side that hops over up to
         // jumpMax holes. 0 = jumpers disabled; otherwise the extra cost of one jumper.
         this.jumpCost = 0;
@@ -224,7 +227,7 @@ export class BoxRouter {
 
         const pinNet = this.pinNet, blocked = this.blocked, hist = this.hist;
         const g = this.g, stamp = this.stamp, parentA = this.parent, pdir = this.pdir, tgt = this.tgt;
-        const turnCost = this.turnCost;
+        const turnCost = this.turnCost, spacing = this.spacing;
         const bodyCount = this.bodyCount, jumpCost = jocc ? this.jumpCost : 0, jumpMax = this.jumpMax;
         const tx = new Int32Array(pins.length), ty = new Int32Array(pins.length);
 
@@ -255,6 +258,7 @@ export class BoxRouter {
                     if (pn === CELL_FREE) {
                         if (blocked[nk]) continue;
                         cost += pres * occ[nk];
+                        if (spacing) cost += spacing * ((nx > 0 ? occ[nk - 1] : 0) + (nx < W - 1 ? occ[nk + 1] : 0) + (ny > 0 ? occ[nk - W] : 0) + (ny < H - 1 ? occ[nk + W] : 0));
                     } else if (pn !== n) continue;
                     if (dk !== -1 && dk !== d) cost += turnCost;
                     const ng = gk + cost;

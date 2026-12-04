@@ -10,6 +10,7 @@ import { anneal, moveComp, rotateComp90InPlace, hasOverlap, anyOverlap } from '.
 import { saveComps, restoreComps, completion } from './state-utils.js';
 import { analyzeTopology } from './topology.js';
 import { solveBox } from './solver/boxsolver.js';
+import { polishLayout } from './solver/polish.js';
 import { buildModel, toEngine } from './solver/model.js';
 import { BoxRouter } from './solver/boxrouter.js';
 import { processTemplate, generateJSONFromState, isBands } from './templates.js';
@@ -119,7 +120,10 @@ export class AutorouterEngine {
         this.gCancelRequested = false;
         // Stop after stallMsPerPart · parts without improvement (clamped to stallMinMs..stallMaxMs).
         // Calibrated by replaying the benchmark traces: near full-minute quality, ~19 s average.
-        this.layoutConfig = { budgetMs: 60000, stallMsPerPart: 1200, stallMinMs: 3000, stallMaxMs: 15000, jumperAfterMs: 10000, maxWorkers: 4 };
+        this.layoutConfig = { budgetMs: 60000, stallMsPerPart: 1200, stallMinMs: 3000, stallMaxMs: 15000, jumperAfterMs: 10000, maxWorkers: 4,
+            // After Compact: tidy the best layout at the same board size (solver/polish.js) for
+            // polishMsPerPart · parts, clamped to polishMinMs..polishMaxMs; 0 = off.
+            polishMsPerPart: 60, polishMinMs: 400, polishMaxMs: 1500 };
         this.activeWorkers = [];
         // Show the search at work (the state being evaluated) instead of only each new best.
         this.liveView = true;
@@ -366,9 +370,54 @@ export class AutorouterEngine {
         } finally {
             clearInterval(ticker);
         }
+        if (refine && best && !this.gCancelRequested) await this.polishBest(compDefs, best, place);
         if (best) show(best.components, best.wires);
         else show(before.components, before.wires);
         return { found: !!best, jumpers: best?.metrics.jumpers || 0, optimal: !!best?.metrics.optimal, bound: bound.area, topology: topo, score: best ? scoreState(this.components, this.wires) : null, fits: best ? best.metrics.fits : null, target };
+    }
+
+    // Polish (after Compact): same board size, tidier layout. Runs in a solver worker so the UI
+    // stays responsive; replaces best.components/wires only if the result is fully wired and
+    // no bigger (area and perimeter) than the layout it started from.
+    async polishBest(compDefs, best, place) {
+        const { polishMsPerPart, polishMinMs, polishMaxMs } = this.layoutConfig;
+        if (!polishMsPerPart) return;
+        const budgetMs = Math.max(polishMinMs, Math.min(polishMaxMs, polishMsPerPart * compDefs.length));
+        this.onProgress?.(null, 'Tidying up…', 'same board size: lining parts up, straighter wires, room around connectors');
+        let res = null;
+        try {
+            if (typeof Worker === 'undefined') {
+                res = await polishLayout(compDefs, best.components, best.wires, { budgetMs, shouldStop: () => this.gCancelRequested });
+            } else {
+                res = await new Promise((resolve) => {
+                    let w;
+                    try { w = new Worker(new URL('./solver/solver.worker.js', import.meta.url), { type: 'module' }); }
+                    catch { resolve(null); return; }
+                    this.activeWorkers = [w];
+                    const end = (r) => { clearTimeout(timer); w.terminate(); this.activeWorkers = []; resolve(r); };
+                    const timer = setTimeout(() => end(null), budgetMs + 5000); // never hang Compact on it
+                    w.onmessage = (e) => { if (e.data.type === 'polished') end(e.data); };
+                    w.onerror = () => end(null);
+                    w.postMessage({ type: 'polish', defs: compDefs, components: best.components, wires: best.wires, budgetMs });
+                    if (this.gCancelRequested) w.postMessage({ type: 'stop' });
+                });
+            }
+        } catch (err) {
+            console.error('Polish failed', err);
+            res = null;
+        }
+        if (!res?.components || this.gCancelRequested) return;
+        const s0 = scoreState(best.components, best.wires), s1 = scoreState(res.components, res.wires);
+        const nc = netCompletion(res.components, res.wires);
+        const jumpers = res.wires.filter(w => w.jumper && !w.failed).length;
+        if (nc.done !== nc.total || s1.area > s0.area || s1.perim > s0.perim || jumpers > (best.metrics.jumpers || 0)) return;
+        place(res.components, res.wires);
+        best.components = res.components;
+        best.wires = res.wires;
+        best.metrics = { ...best.metrics, wl: s1.wl };
+        best.polish = { before: res.before, after: res.after };
+        this.onBestSnapshot?.({ components: res.components, wires: res.wires });
+        this.onStatusUpdate?.({ best: best.metrics });
     }
 
     // Planarity check (+ certificate) in a worker so a slow certificate can't freeze the UI.

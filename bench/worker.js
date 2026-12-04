@@ -75,6 +75,8 @@ process.stdout.write(JSON.stringify({
     area: best?.area ?? null, width: best?.width ?? null, height: best?.height ?? null, wl: best?.wl ?? null, jumpers: best?.jumpers ?? null,
     tBest: best?.t ?? null, trace,
     finalValid: final?.valid ?? false, finalErrors: final?.errors ?? [],
+    aesthetics: result?.aesthetics ?? null,
+    finalArea: final?.area ?? null, finalJumpers: final?.jumpers ?? null,
     evalsPerSec: result?.evals ? Math.round(result.evals / (elapsed / 1000)) : null,
 }) + '\n');
 process.exit(0);

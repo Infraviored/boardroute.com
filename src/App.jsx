@@ -1365,8 +1365,8 @@ const [board, setBoard] = useState(() => {
              head: its tab on top and the dimmed board close it */
           #lsb .parts-section { flex: none !important; overflow: visible !important; }
           #lsb .mobile-sheet-head, #rsb .mobile-sheet-head { display: none !important; }
-          /* the run's progress bar sits above the tabs */
-          #proc-bar { bottom: var(--bottom-nav-height) !important; }
+          /* the run's progress panel sits right on the tabs (the button pill floats above it) */
+          #proc-bar { bottom: calc(var(--mtab-h) + var(--sab)) !important; }
         }
       `}} />
     </div>

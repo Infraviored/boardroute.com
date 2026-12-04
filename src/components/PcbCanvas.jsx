@@ -965,6 +965,10 @@ export function PcbCanvas({
                   .canvas-controls .cbtn:active { background: var(--bg4); }
                   .canvas-controls .cbtn.on { background: var(--bg4); }
                   .canvas-controls .zoom-btn, .canvas-controls .track-btn { display: none; }
+                  /* while a run is going the pill is hidden (the progress panel rests on the tabs);
+                     a panel still shown afterwards gets the pill floating above it */
+                  #ca-col:has(#proc-bar.shown) .canvas-controls { bottom: calc(var(--pb-h, 0px) + var(--mtab-h, 40px) + var(--sab, 0px) + 8px); }
+                  .canvas-container.pb-active .canvas-controls { display: none; }
                 }
             `}} />
         </div>

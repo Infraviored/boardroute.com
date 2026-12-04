@@ -1,5 +1,5 @@
 import React, { useMemo, useEffect, useLayoutEffect, useRef } from 'react';
-import { MOBILE_MQ, LANDSCAPE_MQ } from '../mobile.js';
+import { MOBILE_MQ, LANDSCAPE_MQ, PORTRAIT_MQ } from '../mobile.js';
 import { generatePrunedSVG } from '../engine/render-utils.js';
 
 export function ProcessingBar({ status, bestSnapshot, onGoodEnough }) {
@@ -347,6 +347,26 @@ export function ProcessingBar({ status, bestSnapshot, onGoodEnough }) {
           .res-val.small {
             font-size: 1.1rem;
           }
+        }
+        /* Phone upright: a slim panel resting on the Parts/Inspector tabs: title and the stop
+           button in one row, the numbers small below, the bar, one line of detail */
+        @media ${PORTRAIT_MQ} {
+          #proc-bar { padding: 8px 12px 10px; border-radius: 12px 12px 0 0; border: 1px solid var(--border2); border-top: 1px solid var(--acc); box-shadow: 0 -6px 20px rgba(0,0,0,.45); }
+          .pb-left {
+            display: grid; grid-template-columns: minmax(0, 1fr) auto;
+            column-gap: 10px; row-gap: 5px; align-items: center;
+          }
+          .pb-left > * { grid-column: 1 / -1; }
+          .pb-left > .pb-title { grid-column: 1; grid-row: 1; font-size: var(--fs-13); }
+          .pb-left > .pb-btn-glass { grid-column: 2; grid-row: 1; width: auto; min-height: 32px; height: 32px; margin: 0; padding: 0 12px; font-size: var(--fs-12); }
+          .active-metrics { gap: 14px; padding: 0; }
+          .active-metrics .res-item { flex-direction: row; align-items: baseline; gap: 5px; }
+          .res-label { font-size: var(--fs-11); margin: 0; }
+          .res-val, .res-val.small { font-size: var(--fs-13); }
+          .pb-track { height: 6px; }
+          .pb-detail { margin: 0; font-size: var(--fs-11); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+          .res-grid { gap: 10px; }
+          #proc-bar.results .res-val { font-size: 1.05rem; }
         }
         /* Phone sideways: numbers and progress on the left, the stop button beside them */
         @media ${LANDSCAPE_MQ} {

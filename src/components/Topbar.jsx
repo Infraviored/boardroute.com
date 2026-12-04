@@ -549,17 +549,15 @@ export function Topbar({
         .flow-btn.completed::before, .flow-btn.next::before, .flow-btn.processing::before {
           content: '';
           position: absolute;
-          /* a bar inside the button, clear of the chevrons and the track's round corners */
-          top: 3px;
-          left: 14px;
-          right: 14px;
+          /* Florian's design: the bar sits on the button's top edge, edge to edge; the chevron
+             clip cuts it, so the gap between two steps runs through the bar. Never inset it. */
+          top: 0;
+          left: 0;
+          right: 0;
           height: 3px;
-          border-radius: 2px;
           background: var(--flow-color);
           pointer-events: none;
         }
-        .flow-btn:first-child::before { left: 8px; }
-        .flow-btn:last-child::before { right: 8px; }
         .flow-btn.completed::before { opacity: 0.5; }
         .flow-btn.next::before { opacity: 1; }
         .flow-btn.processing::before { opacity: 1; }
@@ -782,7 +780,7 @@ export function Topbar({
           #topbar .workflow-track .flow-btn { min-height: 31px; padding: 0 4px 0 16px; gap: 0; font-size: var(--fs-13); }
           #topbar .workflow-track .flow-btn:first-child { padding-left: 8px; }
           #topbar .workflow-track .flow-btn svg { display: none; }
-          /* the steps overlap by 7 px: a slanted gap along each chevron would cut the colour bar */
+          /* the steps sit 3 px apart: the slanted gap along each chevron cuts the colour bar */
           #topbar .workflow-track .flow-btn:not(:first-child) { margin-left: -7px; }
           /* the menu: just its three dots, no box, narrow and close to the steps; the room goes to the logo */
           #topbar .mobile-more-btn { grid-column: 3; grid-row: 1; margin: -4px 0; width: 40px; height: 42px; min-width: 40px; padding: 0; background: none; border: 0; }
@@ -793,10 +791,9 @@ export function Topbar({
             background-image: linear-gradient(color-mix(in srgb, var(--flow-color), transparent 93%), color-mix(in srgb, var(--flow-color), transparent 93%));
           }
           #topbar .workflow-track .flow-btn:disabled:not(.processing):not(.completed)::before {
-            content: ''; position: absolute; top: 3px; left: 14px; right: 14px; height: 3px; border-radius: 2px;
+            content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
             background: var(--flow-color); opacity: 0.3; pointer-events: none;
           }
-          #topbar .workflow-track .flow-btn:disabled:not(.processing):not(.completed):last-child::before { right: 8px; }
         }
 
         /* "Link copied" after Share link in the menu (the menu closes at once) */

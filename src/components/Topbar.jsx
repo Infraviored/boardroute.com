@@ -780,7 +780,20 @@ export function Topbar({
           /* the steps sit 3 px apart: a slanted gap along each chevron cuts the colour bar */
           #topbar .workflow-track .flow-btn:not(:first-child) { margin-left: -7px; }
           /* the menu: just its three dots, narrow and close to the steps; the room goes to the logo */
-          #topbar .mobile-more-btn { grid-column: 3; grid-row: 1; margin: 0; width: 22px; height: 34px; min-width: 22px; background: none; border: 0; }
+          #topbar .mobile-more-btn { grid-column: 3; grid-row: 1; margin: -4px 0; width: 40px; height: 42px; min-width: 40px; padding: 0; background: none; border: 0; }
+          #topbar { column-gap: 4px; }
+          #topbar .logo { width: clamp(104px, 30vw, 140px) !important; }
+          #topbar .workflow-track .flow-btn { padding-right: 4px; }
+          /* a locked step still hints at its own colour: a faint top bar and tint, the label
+             readable but secondary (not the near-invisible grey of index.css) */
+          #topbar .workflow-track .flow-btn:disabled:not(.processing):not(.completed) {
+            opacity: 1; filter: none; color: var(--txt1);
+            background-image: linear-gradient(color-mix(in srgb, var(--flow-color), transparent 93%), color-mix(in srgb, var(--flow-color), transparent 93%));
+          }
+          #topbar .workflow-track .flow-btn:disabled:not(.processing):not(.completed)::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+            background: var(--flow-color); opacity: 0.3; pointer-events: none;
+          }
         }
 
         /* "Link copied" after Share link in the menu (the menu closes at once) */

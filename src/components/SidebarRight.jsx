@@ -326,7 +326,8 @@ export function SidebarRight({
         }
         .rs-stat-grid {
           display: grid;
-          grid-template-columns: repeat(4, minmax(0, 1fr));
+          /* Connections is the long word: its tile gets the room */
+          grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 0.85fr);
           gap: 4px;
         }
         .rs-stat {

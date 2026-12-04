@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { MOBILE_MQ } from '../mobile.js';
 import { PartActions } from './PartActions.jsx';
 import { isResistor, bandsOf, parseOhms, ringsFor } from '../engine/resistor-code.js';
@@ -116,8 +116,12 @@ export function SidebarRight({
 
   const netCount = Object.keys(nets).length;
   // who is on each net ("U1.5V, J2.1"): auto-made names like B1 say nothing, the pins do
-  const members = {};
-  for (const c of components) for (const p of c.pins) if (p.net) (members[p.net] ||= []).push(`${c.id}.${p.lbl}`);
+  const members = useMemo(() => {
+    void nets; // new on every board tick: pins are edited in place
+    const m = {};
+    for (const c of components) for (const p of c.pins) if (p.net) (m[p.net] ||= []).push(`${c.id}.${p.lbl}`);
+    return m;
+  }, [components, nets]);
   const done = stats.completion >= 100;
   // a net with a single pin connects nothing (typically left over after a part was changed)
   const lonely = Object.entries(nets).filter(([, pins]) => pins.length === 1).map(([name]) => name);
@@ -144,7 +148,7 @@ export function SidebarRight({
           {stats.jumpers > 0 && <span className="rs-jumpers">{stats.jumpers} jumper{stats.jumpers === 1 ? '' : 's'}</span>}
         </div>
         {lonely.length > 0 && (
-          <div className="rs-lonely" title="Give another pin the same net name, or remove the net from that pin">
+          <div className="rs-lonely" title="Give another pin the same connection name, or remove the connection from that pin">
             <AlertTriangle size={13} /> <span>{lonely.join(', ')} {lonely.length === 1 ? 'has' : 'have'} only one pin, connected to nothing</span>
           </div>
         )}
@@ -229,7 +233,7 @@ export function SidebarRight({
 
         {open.nets && (
           <div id="netPanel">
-            {netCount === 0 && <div className="rs-hint">No nets yet.</div>}
+            {netCount === 0 && <div className="rs-hint">No connections yet.</div>}
             {Object.entries(nets).map(([name, pins]) => {
               const isMarked = activeNets.includes(name);
               return (
@@ -241,7 +245,7 @@ export function SidebarRight({
                   onMouseLeave={() => setHoveredNet(null)}
                   onClick={() => setSelectedNet(selectedNet === name ? null : name)}
                 >
-<span className="net-dot" aria-hidden="true" />
+                  <span className="net-dot" aria-hidden="true" />
                   <span className="net-text">
                     <span className="net-name">{name}</span>
                     {members[name] && <span className="net-members">{members[name].join(' · ')}</span>}
@@ -538,10 +542,10 @@ export function SidebarRight({
            border-color: var(--border2);
            box-shadow: inset 0 0 0 1px var(--border2);
         }
-.net-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+        .net-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
         .net-members { font-size: var(--fs-11); color: var(--txt2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .net-name { 
-          min-width: 0; 
+        .net-name {
+          min-width: 0;
           font-size: var(--fs-md); 
           color: var(--txt0); 
           font-family: 'Consolas', monospace; 

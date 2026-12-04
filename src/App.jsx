@@ -41,9 +41,9 @@ function persist(key, value) {
 
 const CONFIRM_CLOSED = { isOpen: false, type: null, targetId: null };
 const CONFIRM_TEXT = {
-  pin: id => ({ title: `Disconnect ${id}?`, message: 'The pin leaves its net and the wires are routed again.', action: 'Disconnect pin' }),
+  pin: id => ({ title: `Disconnect ${id}?`, message: 'The pin leaves its connection and the wires are routed again.', action: 'Disconnect pin' }),
   comp: id => ({ title: `Delete ${id}?`, message: 'The part and its wires are removed from the board.', action: 'Delete part' }),
-  net: id => ({ title: `Clear the wires of ${id}?`, message: 'The net stays, only its wires are removed.', action: 'Clear wires' }),
+  net: id => ({ title: `Clear the wires of ${id}?`, message: 'The connection stays, only its wires are removed.', action: 'Clear wires' }),
   reset: () => ({ title: 'Reset the board?', message: 'Every part and wire is removed and the starter circuit is loaded.', action: 'Reset board' }),
 };
 
@@ -419,7 +419,7 @@ const [board, setBoard] = useState(() => {
         kind: 'warn',
         title: 'No fully routed layout found',
         text: cert
-          ? `Parts ${cert.parts.join(', ')} and nets ${cert.nets.join(', ')} form a ${cert.type} structure, so wires have to cross somewhere, and even with jumper wires no complete layout turned up. Try Wire again.`
+          ? `Parts ${cert.parts.join(', ')} and connections ${cert.nets.join(', ')} form a ${cert.type} structure, so wires have to cross somewhere, and even with jumper wires no complete layout turned up. Try Wire again.`
           : 'The search found no layout where every wire fits, even with jumper wires. Try Wire again, or give parts with many pins more room between their pin rows.',
       });
     } else if (res?.jumpers > 0) {
@@ -427,7 +427,7 @@ const [board, setBoard] = useState(() => {
         kind: 'info',
         title: `Layout needs ${jumperText(res.jumpers)}`,
         text: cert
-          ? `This circuit cannot be built on one layer without crossings: parts ${cert.parts.join(', ')} and nets ${cert.nets.join(', ')} form a ${cert.type} structure. boardroute added ${jumperText(res.jumpers)}, drawn as arcs: insulated wire on the component side, bridging over the wiring underneath.`
+          ? `This circuit cannot be built on one layer without crossings: parts ${cert.parts.join(', ')} and connections ${cert.nets.join(', ')} form a ${cert.type} structure. boardroute added ${jumperText(res.jumpers)}, drawn as arcs: insulated wire on the component side, bridging over the wiring underneath.`
           : `No layout without crossings turned up, most likely because some wires don't fit between closely spaced pins. boardroute added ${jumperText(res.jumpers)}, drawn as arcs: insulated wire on the component side, bridging over the wiring underneath.`,
       });
     }
@@ -796,7 +796,6 @@ const [board, setBoard] = useState(() => {
     return () => window.removeEventListener('keydown', onKey);
   }, [toggleSide, toggleCoords, status.isProcessing, workflowStep, runLayout, selectedId, viewSide, handleRotateComp]);
 
-  // after a whole board was put on the engine (example, share link, saved circuit)
   // a tall phone shows a tall board (turned like a Wire/Compact result), unless a board size is set
   const turnToScreen = useCallback(() => {
     const bv = normalizeBoardView(boardView);
@@ -811,6 +810,7 @@ const [board, setBoard] = useState(() => {
     turnToScreen();
   }, [turnToScreen]);
 
+  // after a whole board was put on the engine (example, share link, saved circuit)
   const boardLoaded = useCallback((step, { title = null, current = null } = {}) => {
     turnToScreen();
     setNotice(null);

@@ -691,12 +691,6 @@ export function SidebarLeft({
         }
         .comp-standin { font-size: var(--fs-11); font-weight: 600; color: var(--org); margin-top: 1px; }
         .comp-card:has(.comp-standin) { border-style: dashed; }
-        .comp-pins-tag {
-           font-size: var(--fs-xs);
-           font-weight: 500;
-           color: var(--txt2);
-           white-space: nowrap;
-        }
         .edit-mini-btn {
           background: none;
           border: none;

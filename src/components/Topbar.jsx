@@ -486,16 +486,14 @@ export function Topbar({
           transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, opacity 0.14s ease, box-shadow 0.14s ease, transform 0.14s ease;
           position: relative;
           border-radius: 0;
-          /* the top 3 px (the bar) reach past the chevron's corner, under the next step, so the
-             bars of neighbouring steps meet without a gap */
-          clip-path: polygon(0% 0%, 100% 0%, 100% 3px, calc(100% - 9px) 3px, 100% 50%, calc(100% - 10px) 100%, 0% 100%, 10px 50%);
+          clip-path: polygon(calc(100% - 10px) 0%, 100% 50%, calc(100% - 10px) 100%, 0% 100%, 10px 50%, 0% 0%);
           margin-left: -9px;
         }
         
         .flow-btn:first-child {
           padding-left: 20px;
           margin-left: 0;
-          clip-path: polygon(0% 0%, 100% 0%, 100% 3px, calc(100% - 9px) 3px, 100% 50%, calc(100% - 10px) 100%, 0% 100%);
+          clip-path: polygon(calc(100% - 10px) 0%, 100% 50%, calc(100% - 10px) 100%, 0% 100%, 0% 0%);
         }
         .flow-btn:last-child {
           padding-right: 20px;
@@ -540,8 +538,6 @@ export function Topbar({
           background: var(--flow-color);
           pointer-events: none;
         }
-        /* each bar stops 4 px short of where the next step's bar starts: the steps stay apart */
-        .flow-btn:not(:last-child)::before { right: 13px; }
         .flow-btn.completed::before { opacity: 0.5; }
         .flow-btn.next::before { opacity: 1; }
         .flow-btn.processing::before { opacity: 1; }
@@ -752,17 +748,24 @@ export function Topbar({
         @media ${PORTRAIT_MQ} {
           #topbar {
             grid-template-columns: auto minmax(0, 1fr) auto;
-            grid-template-rows: 40px;
-            column-gap: 6px;
+            grid-template-rows: 34px;
+            column-gap: 4px;
             padding: max(4px, env(safe-area-inset-top, 0px)) max(2px, env(safe-area-inset-right, 0px)) 4px max(6px, env(safe-area-inset-left, 0px)) !important;
           }
-          #topbar .logo { font-size: 13.5px; padding: 0 !important; }
+          #topbar .logo { font-size: 15px; padding: 0 !important; margin-right: 0; width: clamp(112px, 33vw, 140px) !important; }
+          /* both pictures scale with the logo's width (as on the desktop) */
+          #topbar .logo { gap: 1.5%; align-items: center; }
+          #topbar .logo .logo-board { width: 56.5%; height: auto; }
+          #topbar .logo .logo-route { width: 42%; height: auto; margin-bottom: 0; margin-top: 4%; }
           #topbar .workflow-track { grid-column: 2; grid-row: 1; }
-          #topbar .workflow-track .flow-btn { min-height: 38px; padding: 0 6px 0 16px; gap: 0; font-size: var(--fs-13); }
+          #topbar .workflow-track .flow-btn { min-height: 31px; padding: 0 6px 0 16px; gap: 0; font-size: var(--fs-13); }
           #topbar .workflow-track .flow-btn:first-child { padding-left: 8px; }
           #topbar .workflow-track .flow-btn svg { display: none; }
           /* the menu: just its three dots, no box, so the steps get the room */
-          .mobile-more-btn { grid-column: 3; grid-row: 1; margin-left: 0; width: 28px; height: 40px; min-width: 28px; background: none; border: 0; }
+          /* the steps sit 3 px apart: a slanted gap along each chevron cuts the colour bar */
+          #topbar .workflow-track .flow-btn:not(:first-child) { margin-left: -7px; }
+          /* the menu: just its three dots, narrow and close to the steps; the room goes to the logo */
+          #topbar .mobile-more-btn { grid-column: 3; grid-row: 1; margin: 0; width: 22px; height: 34px; min-width: 22px; background: none; border: 0; }
         }
 
         /* "Link copied" after Share link in the menu (the menu closes at once) */

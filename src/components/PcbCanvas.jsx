@@ -564,7 +564,13 @@ export function PcbCanvas({
             // always the current bounds: a snap requested while the engine's new board is still
             // arriving (load, end of a run) must fit the board that ends up there, not the old one
             // a snap frames the board in the part of the canvas the result card leaves free
-            const snapView = isSnap ? { width: viewport.width, height: viewport.height - Math.max(resultCardInset(svgRef.current), dockInset(svgRef.current)) } : viewport;
+            // (phones: the run's progress panel is as tall as its content, ProcessingBar writes it into --pb-h)
+            const pbHeight = !isProcessing ? 0
+                : (isMobile() && parseFloat(svgRef.current?.closest('#ca-col')?.style.getPropertyValue('--pb-h'))) || 240;
+            // phone upright, live: zoom to the part of the canvas above the progress panel
+            const upright = isPortraitPhone();
+            const snapView = isSnap ? { width: viewport.width, height: viewport.height - Math.max(resultCardInset(svgRef.current), dockInset(svgRef.current)) }
+                : upright ? { width: viewport.width, height: viewport.height - pbHeight } : viewport;
             if (b) ({ targetCX, targetCY, fitZoom } = fitView(b, snapView));
             else return;
 
@@ -581,7 +587,18 @@ export function PcbCanvas({
             nextZ = curZ + zoomVelRef.current * dt;
 
             // 2. DERIVE NEXT PAN (Using nextZ for Snap to prevent wobble)
-            if (isSnap) {
+            if (isLive && upright) {
+                // phone upright during a run: the desktop's chase (dead zones, thresholds) left the
+                // moving board off centre on the narrow screen. Glide straight to the fit above the
+                // progress panel instead (time constant ~0.3 s); the bounds already hold the part labels.
+                const k = 1 - Math.exp(-dt * 3.5);
+                nextZ = curZ + (fitZoom * 0.97 - curZ) * k;
+                zoomVelRef.current = 0;
+                smoothCenterRef.current.x += (targetCX - smoothCenterRef.current.x) * k;
+                smoothCenterRef.current.y += (targetCY - smoothCenterRef.current.y) * k;
+                simPan.current.x = viewport.width / 2 - smoothCenterRef.current.x * nextZ;
+                simPan.current.y = snapView.height / 2 - smoothCenterRef.current.y * nextZ;
+            } else if (isSnap) {
                 // Snap mode: Use full viewport for initial placement consistency across Load/Route
                 simPan.current.x = viewport.width / 2 - targetCX * nextZ;
                 simPan.current.y = snapView.height / 2 - targetCY * nextZ;
@@ -591,9 +608,6 @@ export function PcbCanvas({
                 const worldCY = smoothCenterRef.current.y;
 
                 // Adaptive Viewport: Dodge the bottom bar if it's there
-                // (phones: the bar is as tall as its content, ProcessingBar writes it into --pb-h)
-                const pbHeight = !isProcessing ? 0
-                    : (isMobile() && parseFloat(svgRef.current?.closest('#ca-col')?.style.getPropertyValue('--pb-h'))) || 240;
                 const targetAvailableHeight = viewport.height - pbHeight;
 
                 const targetViewportCX = viewport.width / 2;
@@ -967,7 +981,7 @@ export function PcbCanvas({
                   .canvas-controls .zoom-btn, .canvas-controls .track-btn { display: none; }
                   /* while a run is going the pill is hidden (the progress panel rests on the tabs);
                      a panel still shown afterwards gets the pill floating above it */
-                  #ca-col:has(#proc-bar.shown) .canvas-controls { bottom: calc(var(--pb-h, 0px) + var(--mtab-h, 40px) + var(--sab, 0px) + 8px); }
+                  #ca-col:has(#proc-bar.shown) .canvas-controls { bottom: calc(var(--pb-h, 0px) + 8px); }
                   .canvas-container.pb-active .canvas-controls { display: none; }
                 }
             `}} />

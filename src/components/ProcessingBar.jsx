@@ -95,7 +95,7 @@ export function ProcessingBar({ status, bestSnapshot, onGoodEnough }) {
               </div>
               {status.detail && <div className="pb-detail">{status.detail}</div>}
               <button className="pb-btn-glass" onClick={onGoodEnough} disabled={status.isProcessing && !bestSnapshot}>
-                Apply current best
+                <span className="pb-btn-long">Apply current best</span><span className="pb-btn-short">Use best</span>
               </button>
             </>
           )}
@@ -348,10 +348,14 @@ export function ProcessingBar({ status, bestSnapshot, onGoodEnough }) {
             font-size: 1.1rem;
           }
         }
-        /* Phone upright: a slim panel resting on the Parts/Inspector tabs: title and the stop
+        .pb-btn-short { display: none; }
+        /* Phone upright: a slim panel at the bottom (the Parts/Inspector tabs step aside during a
+           run): title and the stop
            button in one row, the numbers small below, the bar, one line of detail */
         @media ${PORTRAIT_MQ} {
-          #proc-bar { padding: 8px 12px 10px; border-radius: 12px 12px 0 0; border: 1px solid var(--border2); border-top: 1px solid var(--acc); box-shadow: 0 -6px 20px rgba(0,0,0,.45); }
+          .pb-btn-long { display: none; }
+          .pb-btn-short { display: inline; }
+          #proc-bar { padding: 8px 12px calc(10px + var(--sab, 0px)); border-radius: 12px 12px 0 0; border: 1px solid var(--border2); border-top: 1px solid var(--acc); box-shadow: 0 -6px 20px rgba(0,0,0,.45); }
           .pb-left {
             display: grid; grid-template-columns: minmax(0, 1fr) auto;
             column-gap: 10px; row-gap: 5px; align-items: center;

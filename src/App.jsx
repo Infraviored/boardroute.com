@@ -1365,8 +1365,9 @@ const [board, setBoard] = useState(() => {
              head: its tab on top and the dimmed board close it */
           #lsb .parts-section { flex: none !important; overflow: visible !important; }
           #lsb .mobile-sheet-head, #rsb .mobile-sheet-head { display: none !important; }
-          /* the run's progress panel sits right on the tabs (the button pill floats above it) */
-          #proc-bar { bottom: calc(var(--mtab-h) + var(--sab)) !important; }
+          /* during a run the tabs step aside: the progress panel takes the bottom edge */
+          #proc-bar { bottom: 0 !important; }
+          body:has(#proc-bar.shown) .msheet-tab { transform: translateY(calc(100% + 12px)); pointer-events: none; }
         }
       `}} />
     </div>

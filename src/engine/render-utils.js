@@ -57,6 +57,14 @@ export function boostColor(hexOrHsl) {
 }
 
 // pixel centre of hole index v (col or row)
+// Preview knob ?weight=0..3: how heavy wires and part tags are drawn (0 = current look)
+const WEIGHT = (() => { try { return Math.max(0, Math.min(3, +new URLSearchParams(location.search).get('weight') || 0)); } catch { return 0; } })();
+const WT = [
+  { wire: 2.8, wireAct: 3.8, casing: 0, tag: 11, tagW: 700, rim: 0.8, rimOp: 0.6, lead: 1.6, leadCase: 4, dot: 2.6, subOp: 0.6 },
+  { wire: 3.6, wireAct: 4.6, casing: 0, tag: 12, tagW: 800, rim: 1.3, rimOp: 0.85, lead: 2.2, leadCase: 5, dot: 3.2, subOp: 0.75 },
+  { wire: 4.4, wireAct: 5.4, casing: 1.6, tag: 13, tagW: 800, rim: 1.7, rimOp: 1, lead: 2.8, leadCase: 6, dot: 3.8, subOp: 0.85 },
+  { wire: 5.4, wireAct: 6.4, casing: 2, tag: 14, tagW: 800, rim: 2.2, rimOp: 1, lead: 3.4, leadCase: 7, dot: 4.4, subOp: 0.95 },
+][WEIGHT];
 const cellPx = (v) => v * SP + SP / 2;
 const isJumper = (w) => w.jumper && !w.failed && w.path?.length === 2;
 
@@ -99,7 +107,8 @@ export function generateWiresSVG(wires, activeNets = [], opts = {}) {
     if (!w.path) return;
     const pts = w.path.map(pt => `${cellPx(pt.col)},${cellPx(pt.row)}`).join(' ');
     const color = netColor(w.net);
-    out += `<polyline points="${pts}"${op} fill="none" class="${isActive ? 'wire-active' : ''}" stroke="${color}" stroke-width="${isActive ? 3.8 : 2.8}" stroke-linecap="round" stroke-linejoin="round" style="${isActive ? `--wire-color: ${color}` : ''}"/>`;
+    if (WT.casing) out += `<polyline points="${pts}"${op} fill="none" stroke="#0b0c0e" stroke-opacity="0.8" stroke-width="${(isActive ? WT.wireAct : WT.wire) + WT.casing}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    out += `<polyline points="${pts}"${op} fill="none" class="${isActive ? 'wire-active' : ''}" stroke="${color}" stroke-width="${isActive ? WT.wireAct : WT.wire}" stroke-linecap="round" stroke-linejoin="round" style="${isActive ? `--wire-color: ${color}` : ''}"/>`;
   });
   // Jumpers sit on the component side, above the copper
   return out + jumpers;
@@ -285,7 +294,7 @@ export function segmentIntersectsRect(x1, y1, x2, y2, rx, ry, rw, rh) {
 
 // Text sizes (px at SP = 28). The board can be zoomed, the export is looked at whole (and printed
 // with one hole = 2.54 mm), so it gets a floor well above the board's smallest sizes.
-export const BOARD_TEXT = { inMin: 8, sub: 6.5, tag: 11, pin: 6, pinLong: 6, pinCoord: 6.5 };
+export const BOARD_TEXT = { inMin: 8, sub: 6.5, tag: WT.tag, pin: 6, pinLong: 6, pinCoord: 6.5 };
 export const EXPORT_TEXT = { inMin: 9, sub: 7.5, tag: 11, pin: 7.5, pinLong: 6.5, pinCoord: 8 };
 
 // title: partTitle(c); sub: the id when it says something the title doesn't, else null
@@ -439,17 +448,17 @@ export function partLabelSVG(L, color) {
   if (!L) return '';
   if (L.mode === 'in') {
     let s = `<text x="${L.cx}" y="${L.y0 + L.fs * .82}" fill="#fff" font-size="${L.fs}" font-weight="800" stroke-width="2.5" ${LABEL_TEXT}>${escXml(L.main)}</text>`;
-    if (L.sub) s += `<text x="${L.cx}" y="${L.y0 + L.fs + L.sfs * .95}" fill="rgba(255,255,255,0.6)" font-size="${L.sfs}" font-weight="700" stroke-width="2.2" ${LABEL_TEXT}>${escXml(L.sub)}</text>`;
+    if (L.sub) s += `<text x="${L.cx}" y="${L.y0 + L.fs + L.sfs * .95}" fill="rgba(255,255,255,${WT.subOp})" font-size="${L.sfs}" font-weight="700" stroke-width="2.2" ${LABEL_TEXT}>${escXml(L.sub)}</text>`;
     return s;
   }
   const sub = L.sub ? `<tspan fill="${color}">${escXml(L.sub)}</tspan> ` : '';
   return `<g style="pointer-events:none">`
     // a dark casing under the leader keeps it visible over a wire of the same colour
-    + `<line x1="${L.ax}" y1="${L.ay}" x2="${L.lx}" y2="${L.ly}" stroke="#0b0c0e" stroke-width="4" stroke-linecap="round" stroke-opacity="0.85"/>`
-    + `<line x1="${L.ax}" y1="${L.ay}" x2="${L.lx}" y2="${L.ly}" stroke="${color}" stroke-width="1.6" stroke-linecap="round"/>`
-    + `<circle cx="${L.ax}" cy="${L.ay}" r="2.6" fill="${color}" stroke="#0b0c0e" stroke-width="1.2"/>`
-    + `<rect x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" rx="3" fill="#0b0c0e" fill-opacity="0.85" stroke="${color}" stroke-opacity="0.6" stroke-width="0.8"/>`
-    + `<text x="${L.x + L.w / 2}" y="${L.y + L.h / 2}" dy=".35em" fill="#fff" font-size="${L.fs}" font-weight="700" stroke-width="0" ${LABEL_TEXT}>${sub}${escXml(L.main)}</text>`
+    + `<line x1="${L.ax}" y1="${L.ay}" x2="${L.lx}" y2="${L.ly}" stroke="#0b0c0e" stroke-width="${WT.leadCase}" stroke-linecap="round" stroke-opacity="0.85"/>`
+    + `<line x1="${L.ax}" y1="${L.ay}" x2="${L.lx}" y2="${L.ly}" stroke="${color}" stroke-width="${WT.lead}" stroke-linecap="round"/>`
+    + `<circle cx="${L.ax}" cy="${L.ay}" r="${WT.dot}" fill="${color}" stroke="#0b0c0e" stroke-width="1.2"/>`
+    + `<rect x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" rx="3" fill="#0b0c0e" fill-opacity="0.85" stroke="${color}" stroke-opacity="${WT.rimOp}" stroke-width="${WT.rim}"/>`
+    + `<text x="${L.x + L.w / 2}" y="${L.y + L.h / 2}" dy=".35em" fill="#fff" font-size="${L.fs}" font-weight="${WT.tagW}" stroke-width="0" ${LABEL_TEXT}>${sub}${escXml(L.main)}</text>`
     + `</g>`;
 }
 

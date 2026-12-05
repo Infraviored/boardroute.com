@@ -5,7 +5,7 @@ import {
     generateWiresSVG,
     generateRatsnestSVG,
     renderCompSVG,
-    layoutPartLabels,
+    layoutPartLabels, BOARD_TEXT,
     partTagsSVG,
     generateBoundingBoxSVG,
     layoutBounds,
@@ -471,7 +471,7 @@ export function PcbCanvas({
         // Part name tags outside their parts belong to the picture too (else Fit cuts them off).
         // Laid out on the drawn (possibly mirrored) parts; the layout's own extent is the same
         // both ways round, as the mirror axis is its centre.
-        const tags = layoutPartLabels(view.components, { wires: view.wires });
+        const tags = layoutPartLabels(view.components, { wires: view.wires, text: { ...BOARD_TEXT, tag: 11 } });
         for (const id in tags) {
             const L = tags[id];
             if (L.mode !== 'out') continue;

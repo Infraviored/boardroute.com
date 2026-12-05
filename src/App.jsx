@@ -1027,9 +1027,16 @@ const [board, setBoard] = useState(() => {
 
   const selectedComp = useMemo(() => board.components.find(c => c.id === selectedId), [board.components, selectedId]);
   const activeNets = useMemo(() => {
-    const list = new Set(); if (hoveredNet) list.add(hoveredNet); if (selectedNet) list.add(selectedNet); if (selectedComp) selectedComp.pins.forEach(p => { if (p.net) list.add(p.net); });
+    const list = new Set(); if (hoveredNet) list.add(hoveredNet); if (selectedNet) list.add(selectedNet);
+    // drawing from a pin: only that pin's net glows; the part's other nets stay as they are (keepNets)
+    if (activePin) { if (activePin.pin?.net) list.add(activePin.pin.net); }
+    else if (selectedComp) selectedComp.pins.forEach(p => { if (p.net) list.add(p.net); });
     return Array.from(list);
-  }, [hoveredNet, selectedNet, selectedComp]);
+  }, [hoveredNet, selectedNet, selectedComp, activePin]);
+  const keepNets = useMemo(() => {
+    const c = activePin && board.components.find(x => x.id === activePin.compId);
+    return c ? c.pins.map(p => p.net).filter(Boolean) : [];
+  }, [activePin, board.components]);
 
   return (
     <div className="app-main" style={{ '--lsb-width': `${lsbWidth}px`, '--rsb-width': `${rsbWidth}px` }}>
@@ -1097,7 +1104,7 @@ const [board, setBoard] = useState(() => {
               components={board.components} wires={board.wires} cols={board.cols} rows={board.rows} partImages={partImages}
               selectedId={selectedId} onSelect={selectComp}
               onSelectNet={(net) => { setSelectedNet(net); if (net) setSelectedId(null); }}
-              activeNets={activeNets} activePin={activePin} onMove={handleMoveComp} onRotate={handleRotateComp} onMoveEnd={saveHistory}
+              activeNets={activeNets} keepNets={keepNets} activePin={activePin} onMove={handleMoveComp} onRotate={handleRotateComp} onMoveEnd={saveHistory}
               onManualRoute={handleManualRoute} onPreviewRoute={handlePreviewRoute} previewPath={previewPath}
               tick={board.tick} isProcessing={status.isProcessing || !!status.results} isInitialProcessing={status.isInitial}
               workflowStep={workflowStep} snapCounter={snapCounter}

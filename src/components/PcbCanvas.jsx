@@ -94,6 +94,7 @@ export function PcbCanvas({
     selectedId,
     onSelect,
     activeNets,
+    keepNets,
     onMove,
     onRotate,
     onMoveEnd,
@@ -765,7 +766,7 @@ export function PcbCanvas({
     useLayoutEffect(() => { boundsRef.current = bounds; footprintRef.current = footprint; paintCamera(); });
     // component side: the glowing nets lie above the part bodies (a body's shade dulled them), their
     // pins again on top; on the solder side all copper is above the outlines anyway
-    const wiresSvg = useMemo(() => { void tick; return generateWiresSVG(view.wires, activeNets, { solderSide: solder, layer: solder ? undefined : 'rest' }); }, [view, activeNets, solder, tick]);
+    const wiresSvg = useMemo(() => { void tick; return generateWiresSVG(view.wires, activeNets, { solderSide: solder, layer: solder ? undefined : 'rest', keepNets }); }, [view, activeNets, keepNets, solder, tick]);
     const activeWiresSvg = useMemo(() => {
         void tick;
         if (solder || !activeNets?.length) return '';
@@ -805,11 +806,15 @@ export function PcbCanvas({
         void tick;
         // the outside tags in a layer of their own above every part: a neighbour drawn later covered them
         const tags = partTagsSVG(view.components, partLabels);
-        if (!solder) return { base: components.map(c => renderCompSVG(c, c.id === selectedId, activePin, partImages?.[c.id], partLabels[c.id], { activeNets, tagsApart: true })).join(''), labels: '', tags };
+        if (!solder) {
+            // labels apart, so a glowing net (drawn above the bodies) runs under them
+            const parts = components.map(c => renderCompSVG(c, c.id === selectedId, activePin, partImages?.[c.id], partLabels[c.id], { activeNets, keepNets, tagsApart: true, split: true }));
+            return { base: parts.map(r => r.base).join(''), labels: parts.map(r => r.labels).join(''), tags };
+        }
         // solder side: part outlines under the copper, labels on top
         const parts = view.components.map(c => renderCompSVG(c, 'split', null, null, partLabels[c.id], { activeNets, tagsApart: true }));
         return { base: parts.map(r => r.base).join(''), labels: parts.map(r => r.labels).join(''), tags };
-    }, [solder, view.components, components, selectedId, activePin, tick, partImages, partLabels, activeNets]);
+    }, [solder, view.components, components, selectedId, activePin, tick, partImages, partLabels, activeNets, keepNets]);
     const conflictsSvg = useMemo(() => {
         if (!conflicts || solder) return '';
         const ids = new Set(conflicts.parts);
@@ -883,6 +888,7 @@ export function PcbCanvas({
                             <g dangerouslySetInnerHTML={{ __html: ratsnestSvg }} />
                             <g dangerouslySetInnerHTML={{ __html: compsSplit.base }} />
                             {activeWiresSvg && <g dangerouslySetInnerHTML={{ __html: activeWiresSvg }} />}
+                            <g dangerouslySetInnerHTML={{ __html: compsSplit.labels }} />
                             {conflictsSvg && <g className="conflicts-layer" dangerouslySetInnerHTML={{ __html: conflictsSvg }} />}
                         </>}
                         <g dangerouslySetInnerHTML={{ __html: compsSplit.tags }} />

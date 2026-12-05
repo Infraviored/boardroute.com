@@ -57,6 +57,10 @@ export function boostColor(hexOrHsl) {
 }
 
 // pixel centre of hole index v (col or row)
+// How heavy wires and outside part tags are drawn on the board. Wires get a dark casing so they
+// stand off the copper; all casings are drawn before all wires, so a branch's casing never cuts
+// through the wire it joins.
+const WT = { wire: 4.4, wireAct: 5.4, casing: 1.6, tag: 13, tagW: 800, rim: 1.7, rimOp: 1, lead: 2.8, leadCase: 6, dot: 3.8, subOp: 0.85 };
 const cellPx = (v) => v * SP + SP / 2;
 const isJumper = (w) => w.jumper && !w.failed && w.path?.length === 2;
 
@@ -80,6 +84,7 @@ function jumperSVG(x1, y1, x2, y2, color, { width = 2.4, hidden = false } = {}) 
 const DIM_OPACITY = 0.25;
 export function generateWiresSVG(wires, activeNets = [], opts = {}) {
   let out = '';
+  let casings = '';
   let jumpers = '';
   wires.forEach(w => {
     const isActive = activeNets.includes(w.net);
@@ -99,10 +104,11 @@ export function generateWiresSVG(wires, activeNets = [], opts = {}) {
     if (!w.path) return;
     const pts = w.path.map(pt => `${cellPx(pt.col)},${cellPx(pt.row)}`).join(' ');
     const color = netColor(w.net);
-    out += `<polyline points="${pts}"${op} fill="none" class="${isActive ? 'wire-active' : ''}" stroke="${color}" stroke-width="${isActive ? 3.8 : 2.8}" stroke-linecap="round" stroke-linejoin="round" style="${isActive ? `--wire-color: ${color}` : ''}"/>`;
+    casings += `<polyline points="${pts}"${op} fill="none" stroke="#0b0c0e" stroke-opacity="0.8" stroke-width="${(isActive ? WT.wireAct : WT.wire) + WT.casing}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    out += `<polyline points="${pts}"${op} fill="none" class="${isActive ? 'wire-active' : ''}" stroke="${color}" stroke-width="${isActive ? WT.wireAct : WT.wire}" stroke-linecap="round" stroke-linejoin="round" style="${isActive ? `--wire-color: ${color}` : ''}"/>`;
   });
   // Jumpers sit on the component side, above the copper
-  return out + jumpers;
+  return casings + out + jumpers;
 }
 
 
@@ -285,8 +291,8 @@ export function segmentIntersectsRect(x1, y1, x2, y2, rx, ry, rw, rh) {
 
 // Text sizes (px at SP = 28). The board can be zoomed, the export is looked at whole (and printed
 // with one hole = 2.54 mm), so it gets a floor well above the board's smallest sizes.
-export const BOARD_TEXT = { inMin: 8, sub: 6.5, tag: 11, pin: 6, pinLong: 6, pinCoord: 6.5 };
-export const EXPORT_TEXT = { inMin: 9, sub: 7.5, tag: 11, pin: 7.5, pinLong: 6.5, pinCoord: 8 };
+export const BOARD_TEXT = { inMin: 8, sub: 6.5, tag: WT.tag, pin: 6, pinLong: 6, pinCoord: 6.5 };
+export const EXPORT_TEXT = { inMin: 9, sub: 7.5, tag: WT.tag, pin: 7.5, pinLong: 6.5, pinCoord: 8 };
 
 // title: partTitle(c); sub: the id when it says something the title doesn't, else null
 function insideLabel(c, title, sub, T) {
@@ -439,17 +445,17 @@ export function partLabelSVG(L, color) {
   if (!L) return '';
   if (L.mode === 'in') {
     let s = `<text x="${L.cx}" y="${L.y0 + L.fs * .82}" fill="#fff" font-size="${L.fs}" font-weight="800" stroke-width="2.5" ${LABEL_TEXT}>${escXml(L.main)}</text>`;
-    if (L.sub) s += `<text x="${L.cx}" y="${L.y0 + L.fs + L.sfs * .95}" fill="rgba(255,255,255,0.6)" font-size="${L.sfs}" font-weight="700" stroke-width="2.2" ${LABEL_TEXT}>${escXml(L.sub)}</text>`;
+    if (L.sub) s += `<text x="${L.cx}" y="${L.y0 + L.fs + L.sfs * .95}" fill="rgba(255,255,255,${WT.subOp})" font-size="${L.sfs}" font-weight="700" stroke-width="2.2" ${LABEL_TEXT}>${escXml(L.sub)}</text>`;
     return s;
   }
   const sub = L.sub ? `<tspan fill="${color}">${escXml(L.sub)}</tspan> ` : '';
   return `<g style="pointer-events:none">`
     // a dark casing under the leader keeps it visible over a wire of the same colour
-    + `<line x1="${L.ax}" y1="${L.ay}" x2="${L.lx}" y2="${L.ly}" stroke="#0b0c0e" stroke-width="4" stroke-linecap="round" stroke-opacity="0.85"/>`
-    + `<line x1="${L.ax}" y1="${L.ay}" x2="${L.lx}" y2="${L.ly}" stroke="${color}" stroke-width="1.6" stroke-linecap="round"/>`
-    + `<circle cx="${L.ax}" cy="${L.ay}" r="2.6" fill="${color}" stroke="#0b0c0e" stroke-width="1.2"/>`
-    + `<rect x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" rx="3" fill="#0b0c0e" fill-opacity="0.85" stroke="${color}" stroke-opacity="0.6" stroke-width="0.8"/>`
-    + `<text x="${L.x + L.w / 2}" y="${L.y + L.h / 2}" dy=".35em" fill="#fff" font-size="${L.fs}" font-weight="700" stroke-width="0" ${LABEL_TEXT}>${sub}${escXml(L.main)}</text>`
+    + `<line x1="${L.ax}" y1="${L.ay}" x2="${L.lx}" y2="${L.ly}" stroke="#0b0c0e" stroke-width="${WT.leadCase}" stroke-linecap="round" stroke-opacity="0.85"/>`
+    + `<line x1="${L.ax}" y1="${L.ay}" x2="${L.lx}" y2="${L.ly}" stroke="${color}" stroke-width="${WT.lead}" stroke-linecap="round"/>`
+    + `<circle cx="${L.ax}" cy="${L.ay}" r="${WT.dot}" fill="${color}" stroke="#0b0c0e" stroke-width="1.2"/>`
+    + `<rect x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" rx="3" fill="#0b0c0e" fill-opacity="0.85" stroke="${color}" stroke-opacity="${WT.rimOp}" stroke-width="${WT.rim}"/>`
+    + `<text x="${L.x + L.w / 2}" y="${L.y + L.h / 2}" dy=".35em" fill="#fff" font-size="${L.fs}" font-weight="${WT.tagW}" stroke-width="0" ${LABEL_TEXT}>${sub}${escXml(L.main)}</text>`
     + `</g>`;
 }
 
@@ -976,11 +982,15 @@ export function generatePrunedSVG({ components, wires, side = 'top', padding = 3
   // Jumpers are on the component side: arcs on top in the top view, faint in the solder-side view
   const jumpersContent = displayWires.filter(isJumper)
     .map(w => jumperSVG(...px(w.path[0]), ...px(w.path[1]), wireStyle(w.net).c, { width: 2, hidden: isBottom })).join('');
-  const wiresContent = displayWires.map(w => {
-    if (!w.path?.length || w.failed || w.jumper) return '';
-    const m = wireStyle(w.net);
-    return `<polyline points="${w.path.map(pt => px(pt).join(',')).join(' ')}" fill="none" stroke="${m.c}" stroke-width="${mono ? 2 : 2.2}"${dashAttr(m)} stroke-linecap="round" stroke-linejoin="round"/>`;
-  }).join('');
+  // colour: a dark casing under every wire first (as on the board), then the wires; mono keeps
+  // plain dashed lines
+  const copper = displayWires.filter(w => w.path?.length && !w.failed && !w.jumper);
+  const wirePts = w => w.path.map(pt => px(pt).join(',')).join(' ');
+  const wiresContent = (mono ? '' : copper.map(w => `<polyline points="${wirePts(w)}" fill="none" stroke="#0b0c0e" stroke-opacity="0.8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`).join(''))
+    + copper.map(w => {
+      const m = wireStyle(w.net);
+      return `<polyline points="${wirePts(w)}" fill="none" stroke="${m.c}" stroke-width="${mono ? 2.6 : 3.4}"${dashAttr(m)} stroke-linecap="round" stroke-linejoin="round"/>`;
+    }).join('');
 
   const dxPx = minC * SP, dyPx = minR * SP;
   const partLabels = {};

@@ -86,15 +86,13 @@ export function generateWiresSVG(wires, activeNets = [], opts = {}) {
   let out = '';
   let casings = '';
   let jumpers = '';
-  let glows = '', inside = '', insideCase = '';
-  // opts.noGlow: ids of parts inside whose body a glowing wire shows no glow
-  const noGlow = opts.noGlow?.length && opts.components ? opts.components.filter(c => opts.noGlow.includes(c.id)).map(bodyRect) : null;
   wires.forEach(w => {
     const isActive = activeNets.includes(w.net);
     // opts.layer: 'active' = only the glowing nets (drawn above the part bodies), 'rest' = the others
     if ((opts.layer === 'active' && !isActive) || (opts.layer === 'rest' && isActive)) return;
     // a net is in focus (selected / hovered / of the selected part): all others recede
-    const dim = activeNets.length > 0 && !isActive && !opts.keepNets?.includes(w.net);
+    // keepNets: in focus but unchanged (the selected part's nets): not glowing, not dimmed
+    const dim = (activeNets.length > 0 || opts.keepNets?.length > 0) && !isActive && !opts.keepNets?.includes(w.net);
     const op = dim ? ` opacity="${DIM_OPACITY}"` : '';
     if (isJumper(w)) {
       const [a, b] = w.path;
@@ -111,23 +109,10 @@ export function generateWiresSVG(wires, activeNets = [], opts = {}) {
     const color = netColor(w.net);
     // a glowing (selected) wire has no casing: the glow replaces the shadow
     if (!isActive) casings += `<polyline points="${pts}"${op} fill="none" stroke="#0b0c0e" stroke-opacity="0.8" stroke-width="${WT.wire + WT.casing}" stroke-linecap="round" stroke-linejoin="round"/>`;
-    const line = (cls, style, width = isActive ? WT.wireAct : WT.wire) => `<polyline points="${pts}"${op} fill="none"${cls} stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"${style}/>`;
-    if (isActive && noGlow) {
-      // outside the selected part: glowing; inside its body: exactly as when nothing is selected
-      glows += line(' class="wire-active"', ` style="--wire-color: ${color}"`);
-      insideCase += `<polyline points="${pts}" fill="none" stroke="#0b0c0e" stroke-opacity="0.8" stroke-width="${WT.wire + WT.casing}" stroke-linecap="round" stroke-linejoin="round"/>`;
-      inside += line('', '', WT.wire);
-    } else out += line(isActive ? ' class="wire-active"' : '', isActive ? ` style="--wire-color: ${color}"` : '');
+    out += `<polyline points="${pts}"${op} fill="none" class="${isActive ? 'wire-active' : ''}" stroke="${color}" stroke-width="${isActive ? WT.wireAct : WT.wire}" stroke-linecap="round" stroke-linejoin="round" style="${isActive ? `--wire-color: ${color}` : ''}"/>`;
   });
-  if (glows) {
-    const box = 'maskUnits="userSpaceOnUse" x="-1e6" y="-1e6" width="2e6" height="2e6"';
-    const all = (fill) => `<rect x="-1e6" y="-1e6" width="2e6" height="2e6" fill="${fill}"/>`;
-    const bodies = (fill) => noGlow.map(r => `<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="4" fill="${fill}"/>`).join('');
-    glows = `<mask id="wire-glow-out" ${box}>${all('#fff')}${bodies('#000')}</mask><mask id="wire-glow-in" ${box}>${all('#000')}${bodies('#fff')}</mask>`
-      + `<g mask="url(#wire-glow-in)">${insideCase}${inside}</g><g mask="url(#wire-glow-out)">${glows}</g>`;
-  }
   // Jumpers sit on the component side, above the copper
-  return casings + glows + out + jumpers;
+  return casings + out + jumpers;
 }
 
 
@@ -550,7 +535,7 @@ function pinSVG(c, p, idx, activePin, mono, T, activeNets, keepNets = null) {
   let pad = '';
   // Active pin: soft outer halo ring behind the pad (glow only, no size change)
   if (isActive) pad += `<circle cx="${px}" cy="${py}" r="${SP * .38}" fill="${pinColor}" opacity="0.15" style="pointer-events:none"/>`;
-  const pinDim = activeNets?.length && !activeNets.includes(p.net) && !keepNets?.includes(p.net);
+  const pinDim = (activeNets?.length || keepNets?.length) && !activeNets?.includes(p.net) && !keepNets?.includes(p.net);
   pad += `<circle cx="${px}" cy="${py}" r="${SP * .22}" fill="${pinColor}"${pinDim ? ` opacity="${DIM_OPACITY}"` : ''}${mono ? ' stroke="#000" stroke-width="0.9"' : ''} class="${isActive ? 'active-pin' : ''}" style="${isActive ? `--active-color: ${pinColor}` : ''}"/>`;
   const label = `<text x="${px}" y="${py}" dy=".35em"${pinDim ? ` opacity="${DIM_OPACITY}"` : ''} ${PIN_TEXT} font-size="${String(p.lbl ?? '').length > 3 ? T.pinLong : T.pin}" ${PIN_TEXT_END}>${escXml(p.lbl)}</text>`;
   return { pad, label };

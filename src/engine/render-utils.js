@@ -110,7 +110,7 @@ function jumperSVG(x1, y1, x2, y2, color, { width = 2.4, hidden = false } = {}) 
 }
 
 // opts.solderSide: jumpers lie on the other side, so they show only as faint dashed lines.
-const DIM_OPACITY = 0.25;
+const DIM_OPACITY = 0.5;
 export function generateWiresSVG(wires, activeNets = [], opts = {}) {
   let out = '';
   let casings = '';
@@ -120,7 +120,7 @@ export function generateWiresSVG(wires, activeNets = [], opts = {}) {
     // opts.layer: 'active' = only the glowing nets (drawn above the part bodies), 'rest' = the others
     if ((opts.layer === 'active' && !isActive) || (opts.layer === 'rest' && isActive)) return;
     // a net is in focus (selected / hovered / of the selected part): all others recede
-    const dim = activeNets.length > 0 && !isActive;
+    const dim = activeNets.length > 0 && !isActive && !opts.keepNets?.includes(w.net);
     const op = dim ? ` opacity="${DIM_OPACITY}"` : '';
     if (isJumper(w)) {
       const [a, b] = w.path;
@@ -556,14 +556,14 @@ export const STANDIN_COLOR = '#d29922'; // = --org
 const PIN_TEXT = `fill="#fff" font-family="'Outfit', sans-serif" font-weight="900"`;
 const PIN_TEXT_END = `text-anchor="middle" paint-order="stroke" stroke="#000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="pointer-events:none;user-select:none"`;
 // One pin: the coloured pad with its label inside (always the same size)
-function pinSVG(c, p, idx, activePin, mono, T, activeNets) {
+function pinSVG(c, p, idx, activePin, mono, T, activeNets, keepNets = null) {
   const px = cellPx(p.col), py = cellPx(p.row);
   const isActive = activePin && activePin.compId === c.id && activePin.pinIdx === idx;
   const pinColor = mono ? '#ffffff' : netColor(p.net);
   let pad = '';
   // Active pin: soft outer halo ring behind the pad (glow only, no size change)
   if (isActive) pad += `<circle cx="${px}" cy="${py}" r="${SP * .38}" fill="${pinColor}" opacity="0.15" style="pointer-events:none"/>`;
-  const pinDim = activeNets?.length && !activeNets.includes(p.net);
+  const pinDim = activeNets?.length && !activeNets.includes(p.net) && !keepNets?.includes(p.net);
   pad += `<circle cx="${px}" cy="${py}" r="${SP * .22}" fill="${pinColor}"${pinDim ? ` opacity="${DIM_OPACITY}"` : ''}${mono ? ' stroke="#000" stroke-width="0.9"' : ''} class="${isActive ? 'active-pin' : ''}" style="${isActive ? `--active-color: ${pinColor}` : ''}"/>`;
   const label = `<text x="${px}" y="${py}" dy=".35em"${pinDim ? ` opacity="${DIM_OPACITY}"` : ''} ${PIN_TEXT} font-size="${String(p.lbl ?? '').length > 3 ? T.pinLong : T.pin}" ${PIN_TEXT_END}>${escXml(p.lbl)}</text>`;
   return { pad, label };
@@ -630,7 +630,7 @@ export function renderCompSVG(c, isSelected = false, activePin = null, photo = n
   }
   // 2. Draw Pins
   c.pins.forEach((p, idx) => {
-    const r = pinSVG(c, p, idx, activePin, mono, T, opts.activeNets);
+    const r = pinSVG(c, p, idx, activePin, mono, T, opts.activeNets, opts.keepNets);
     out += r.pad; labelsOut += r.label;
   });
 
@@ -643,7 +643,7 @@ export function renderCompSVG(c, isSelected = false, activePin = null, photo = n
   out += `</g>`;
 
   // Return either as a combined string (default old behavior) or an object if requested
-  if (isSelected === 'split') {
+  if (isSelected === 'split' || opts.split) {
     return { base: `<g>${out}</g>`, labels: `<g>${labelsOut}</g>` };
   }
 

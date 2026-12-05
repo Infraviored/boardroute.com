@@ -36,6 +36,19 @@ function resultCardInset(svg) {
     return Math.min(Math.max(0, s.bottom - c.top + 8), s.height / 2);
 }
 
+// Phone upright: the Parts / Inspector tabs (App) and the floating board buttons lie over the
+// bottom of the canvas; a fit keeps the board above whichever reaches highest
+function dockInset(svg, withPill = true) {
+    if (!svg || !isPortraitPhone()) return 0;
+    const bottom = svg.getBoundingClientRect().bottom;
+    let inset = 0;
+    for (const el of document.querySelectorAll(withPill ? '.msheet-tab, .canvas-container .canvas-controls' : '.msheet-tab')) {
+        const r = el.getBoundingClientRect();
+        if (r.height) inset = Math.max(inset, bottom - r.top + 6);
+    }
+    return inset;
+}
+
 // Centre and zoom that fit bounds b into the viewport
 function fitView(b, viewport) {
     const bbW = (b.maxCol - b.minCol + 1) * SP;
@@ -43,13 +56,26 @@ function fitView(b, viewport) {
     // phones fill more of their small screen; sideways the height is what is short
     const mobile = isMobile();
     const portrait = viewport.height > viewport.width;
-    // phone upright: the panels and buttons live in the tab bar below the canvas, nothing sits
-    // on it, so the board may fill it. Sideways: keep clear of the Parts / Inspector edge tabs
-    // (24 px + a gap each side)
+    // phone upright: the tabs and the button pill only cover the bottom strip, which the caller
+    // already took off the viewport (dockInset), so the board may fill the rest. Sideways: keep
+    // clear of the Parts / Inspector edge tabs (24 px + a gap each side)
     const upright = mobile && isPortraitPhone();
     const tabRoom = mobile && !upright && viewport.width > 0 ? (viewport.width - 64) / viewport.width : 1;
-    const targetCoverageX = Math.min(upright ? 0.9 : mobile ? 0.88 : CAMERA_CONFIG.TARGET_COVERAGE, tabRoom);
-    const targetCoverageY = upright ? 0.9 : mobile ? (portrait ? 0.70 : 0.80) : CAMERA_CONFIG.TARGET_COVERAGE;
+    const targetCoverageX = Math.min(upright ? 0.94 : mobile ? 0.88 : CAMERA_CONFIG.TARGET_COVERAGE, tabRoom);
+    const targetCoverageY = upright ? 0.94 : mobile ? (portrait ? 0.70 : 0.80) : CAMERA_CONFIG.TARGET_COVERAGE;
+    if (upright && b.core) {
+        // phone upright: centre the board itself (parts and wires), not the picture with the part
+        // tags that stick out on one side; the extent grows to the same distance on both sides, so
+        // the tags still fit
+        const cx = (b.core.minCol + b.core.maxCol) / 2, cy = (b.core.minRow + b.core.maxRow) / 2;
+        const halfW = Math.max(cx - b.minCol, b.maxCol - cx) * SP;
+        const halfH = Math.max(cy - b.minRow, b.maxRow - cy) * SP;
+        return {
+            targetCX: cx * SP,
+            targetCY: cy * SP,
+            fitZoom: Math.min((viewport.width * targetCoverageX) / (2 * halfW), (viewport.height * targetCoverageY) / (2 * halfH), CAMERA_CONFIG.MAX_ZOOM_FIT),
+        };
+    }
     return {
         targetCX: (b.minCol + b.maxCol + 1) / 2 * SP,
         targetCY: (b.minRow + b.maxRow + 1) / 2 * SP,
@@ -110,7 +136,9 @@ export function PcbCanvas({
     const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
     const [routingPos, setRoutingPos] = useState(null); // Local mouse tracking for routing
 
-    const hasInitializedFit = useRef(!!localStorage.getItem('pcb_camera_state'));
+    // a reload keeps the saved camera, except on a phone held upright: there the board is fitted
+    // to the screen (a camera saved before a rotation or a layout change left it small and off-centre)
+    const hasInitializedFit = useRef(!!localStorage.getItem('pcb_camera_state') && !isPortraitPhone());
 
     // Pan/zoom never re-render React: applyCamera writes the transform, the hole-grid background
     // and the vignette straight to the DOM, and commits the camera to React state only once the
@@ -437,6 +465,7 @@ export function PcbCanvas({
                 maxRow = Math.max(maxRow, p.row + 1);
             }
         }
+        const core = { minCol, minRow, maxCol, maxRow };
         // Part name tags outside their parts belong to the picture too (else Fit cuts them off).
         // Laid out on the drawn (possibly mirrored) parts; the layout's own extent is the same
         // both ways round, as the mirror axis is its centre.
@@ -460,7 +489,7 @@ export function PcbCanvas({
         }
         if (minCol === maxCol) maxCol += 1;
         if (minRow === maxRow) maxRow += 1;
-        return { minCol, minRow, maxCol, maxRow };
+        return { minCol, minRow, maxCol, maxRow, core };
     }, [components, wires, cols, rows, boardFrame, boardView, side, tick, view]);
 
     const lastSnapStep = useRef(0);
@@ -527,6 +556,35 @@ export function PcbCanvas({
     useEffect(() => { targetBoundsRef.current = bounds; }, [bounds]);
 
 
+    // Touch: holding a board button (~450 ms) shows its title in a bubble (there is no hover on a
+    // phone); the press that showed it does not also trigger the button.
+    const ctlHold = useRef({ timer: 0, hide: 0, x: 0, y: 0, fired: false, touch: false });
+    const [ctlHint, setCtlHint] = useState(null);
+    const ctlRelease = useCallback(() => {
+        const h = ctlHold.current;
+        clearTimeout(h.timer);
+        if (h.fired) { clearTimeout(h.hide); h.hide = setTimeout(() => setCtlHint(null), 150); }
+    }, []);
+    const ctlPress = useCallback((e) => {
+        const h = ctlHold.current;
+        h.touch = e.pointerType === 'touch';
+        h.fired = false;
+        clearTimeout(h.timer); clearTimeout(h.hide);
+        const btn = e.target.closest?.('.cbtn');
+        if (!h.touch || !btn || !btn.title) return;
+        h.x = e.clientX; h.y = e.clientY;
+        h.timer = setTimeout(() => {
+            h.fired = true;
+            setCtlHint(btn.title);
+            clearTimeout(h.hide); h.hide = setTimeout(() => setCtlHint(null), 1500);
+        }, 450);
+    }, []);
+    const ctlMove = useCallback((e) => {
+        const h = ctlHold.current;
+        if (h.timer && Math.hypot(e.clientX - h.x, e.clientY - h.y) > 10) { clearTimeout(h.timer); h.timer = 0; }
+    }, []);
+    useEffect(() => () => { clearTimeout(ctlHold.current.timer); clearTimeout(ctlHold.current.hide); }, []);
+
     const updatePhysics = useCallback((time) => {
         if (!svgRef.current) return;
         if (!lastTimeRef.current) lastTimeRef.current = time;
@@ -549,7 +607,26 @@ export function PcbCanvas({
             // always the current bounds: a snap requested while the engine's new board is still
             // arriving (load, end of a run) must fit the board that ends up there, not the old one
             // a snap frames the board in the part of the canvas the result card leaves free
-            const snapView = isSnap ? { width: viewport.width, height: viewport.height - resultCardInset(svgRef.current) } : viewport;
+            // (phones: the run's progress panel is as tall as its content, ProcessingBar writes it into --pb-h)
+            const pbHeight = !isProcessing ? 0
+                : (isMobile() && parseFloat(svgRef.current?.closest('#ca-col')?.style.getPropertyValue('--pb-h'))) || 240;
+            // phone upright, live: zoom to the part of the canvas above the progress panel
+            const upright = isPortraitPhone();
+            let snapView;
+            if (isSnap) {
+                const card = resultCardInset(svgRef.current);
+                let inset = Math.max(card, dockInset(svgRef.current));
+                if (upright && b) {
+                    // the button pill only matters when the board would reach it: otherwise the board
+                    // is centred between the top bar and the tabs and the pill floats in free space
+                    const tabsOnly = Math.max(card, dockInset(svgRef.current, false));
+                    const v = { width: viewport.width, height: viewport.height - tabsOnly };
+                    const z = fitView(b, v).fitZoom;
+                    const bbH = b.core ? 2 * Math.max((b.core.minRow + b.core.maxRow) / 2 - b.minRow, b.maxRow - (b.core.minRow + b.core.maxRow) / 2) * SP : (b.maxRow - b.minRow + 1) * SP;
+                    if (v.height / 2 + (bbH * z) / 2 < viewport.height - inset) inset = tabsOnly;
+                }
+                snapView = { width: viewport.width, height: viewport.height - inset };
+            } else snapView = upright ? { width: viewport.width, height: viewport.height - pbHeight } : viewport;
             if (b) ({ targetCX, targetCY, fitZoom } = fitView(b, snapView));
             else return;
 
@@ -566,7 +643,18 @@ export function PcbCanvas({
             nextZ = curZ + zoomVelRef.current * dt;
 
             // 2. DERIVE NEXT PAN (Using nextZ for Snap to prevent wobble)
-            if (isSnap) {
+            if (isLive && upright) {
+                // phone upright during a run: the desktop's chase (dead zones, thresholds) left the
+                // moving board off centre on the narrow screen. Glide straight to the fit above the
+                // progress panel instead (time constant ~0.3 s); the bounds already hold the part labels.
+                const k = 1 - Math.exp(-dt * 3.5);
+                nextZ = curZ + (fitZoom * 0.97 - curZ) * k;
+                zoomVelRef.current = 0;
+                smoothCenterRef.current.x += (targetCX - smoothCenterRef.current.x) * k;
+                smoothCenterRef.current.y += (targetCY - smoothCenterRef.current.y) * k;
+                simPan.current.x = viewport.width / 2 - smoothCenterRef.current.x * nextZ;
+                simPan.current.y = snapView.height / 2 - smoothCenterRef.current.y * nextZ;
+            } else if (isSnap) {
                 // Snap mode: Use full viewport for initial placement consistency across Load/Route
                 simPan.current.x = viewport.width / 2 - targetCX * nextZ;
                 simPan.current.y = snapView.height / 2 - targetCY * nextZ;
@@ -576,9 +664,6 @@ export function PcbCanvas({
                 const worldCY = smoothCenterRef.current.y;
 
                 // Adaptive Viewport: Dodge the bottom bar if it's there
-                // (phones: the bar is as tall as its content, ProcessingBar writes it into --pb-h)
-                const pbHeight = !isProcessing ? 0
-                    : (isMobile() && parseFloat(svgRef.current?.closest('#ca-col')?.style.getPropertyValue('--pb-h'))) || 240;
                 const targetAvailableHeight = viewport.height - pbHeight;
 
                 const targetViewportCX = viewport.width / 2;
@@ -770,7 +855,7 @@ export function PcbCanvas({
 
 
     return (
-        <div ref={containerRef} className={`canvas-container ${isProcessing ? 'pb-active' : ''}`} onPointerDown={handlePointerDown} onPointerMove={handlePointerMove} onPointerUp={handlePointerUp} onPointerCancel={handlePointerUp}onPointerLeave={handlePointerUp} onMouseDown={handleMouseDown} onContextMenu={(e) => e.preventDefault()} style={{ width: '100%', height: '100%', position: 'relative', overflow: 'hidden', cursor: activePin ? 'crosshair' : (isPanning || draggingId ? 'grabbing' : 'crosshair'), background: '#050706', touchAction: 'none', '--pb-height': '240px' }}>
+        <div ref={containerRef} className={`canvas-container ${isProcessing ? 'pb-active' : ''}`} onPointerDown={handlePointerDown} onPointerMove={handlePointerMove} onPointerUp={handlePointerUp} onPointerCancel={handlePointerUp} onPointerLeave={handlePointerUp} onMouseDown={handleMouseDown} onContextMenu={(e) => e.preventDefault()} style={{ width: '100%', height: '100%', position: 'relative', overflow: 'hidden', cursor: activePin ? 'crosshair' : (isPanning || draggingId ? 'grabbing' : 'crosshair'), background: '#050706', touchAction: 'none', '--pb-height': '240px' }}>
             <div ref={holesRef} className="holes-layer dim" />
             <div ref={holesLitRef} className="holes-layer lit" />
             <div ref={vignetteRef} className="vignette-layer" />
@@ -844,7 +929,11 @@ export function PcbCanvas({
             </svg>
 
             {solder && <div className="side-badge">Solder side, mirrored like the board turned over, view only</div>}
-            <div className="canvas-controls">
+            <div className="canvas-controls" onPointerDown={(e) => { e.stopPropagation(); ctlPress(e); }} onMouseDown={(e) => e.stopPropagation()} onPointerUp={(e) => { e.stopPropagation(); ctlRelease(); }}
+                onPointerMove={ctlMove} onPointerCancel={ctlRelease} onPointerLeave={ctlRelease}
+                onClickCapture={(e) => { if (ctlHold.current.fired) { e.preventDefault(); e.stopPropagation(); ctlHold.current.fired = false; } }}
+                onContextMenu={(e) => { if (ctlHold.current.touch) e.preventDefault(); }}>
+                {ctlHint && <div className="cbtn-hint" role="status">{ctlHint}</div>}
                 <button className={`cbtn coords-btn ${boardView?.showCoords ? 'on' : ''}`} onClick={onToggleCoords} title={boardView?.showCoords ? 'Hide hole coordinates (H)' : 'Show hole coordinates (H); board size and numbering: Export'}>
                     <Hash size={18} />
                 </button>
@@ -875,6 +964,8 @@ export function PcbCanvas({
                 .holes-layer { position: absolute; inset: 0; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Crect width='28' height='28' fill='%231a1208'/%3E%3Ccircle cx='14' cy='14' r='6.16' fill='%23b87333'/%3E%3Ccircle cx='14' cy='14' r='2.52' fill='%230d0a06'/%3E%3C/svg%3E"); background-repeat: repeat; pointer-events: none; }
                 .holes-layer.dim { opacity: .35; }
                 .vignette-layer { position: absolute; inset: 0; pointer-events: none; }
+                .cbtn-hint { position: absolute; right: 0; bottom: calc(100% + 8px); width: max-content; max-width: min(240px, calc(100vw - 16px)); padding: 7px 11px; border-radius: 9px; background: var(--bg4); color: var(--txt0); border: 1px solid var(--border2); box-shadow: 0 6px 20px rgba(0,0,0,.55); font-size: var(--fs-13); line-height: 1.3; pointer-events: none; animation: cbtn-hint-in .12s ease-out; z-index: 3; }
+                @keyframes cbtn-hint-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
                 .canvas-controls { position: absolute; right: 20px; bottom: 20px; display: flex; flex-direction: column; gap: 8px; z-index: 10; transition: bottom 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
                 .canvas-container.pb-active .canvas-controls { bottom: calc(20px + var(--pb-height)); }
                 .cbtn.coords-btn.on { color: var(--ui-accent-hover); border-color: rgba(208, 138, 62,.6); }
@@ -934,16 +1025,28 @@ export function PcbCanvas({
                 @media ${LANDSCAPE_MQ} {
                   .canvas-controls, .canvas-container.pb-active .canvas-controls { right: max(40px, calc(14px + env(safe-area-inset-right))); grid-template-columns: repeat(2, 44px); }
                 }
-                /* phone upright: coordinates, solder side and fit sit in the tab bar at the bottom
-                   (App), off the board; zooming is a pinch there */
+                /* phone upright: coordinates, solder side and fit float as one horizontal pill
+                   at the right, just above the Inspector tab (App);
+                   zooming is a pinch. Absolute in the canvas, never fixed (a transformed ancestor
+                   made fixed elements drift on Android Chrome). */
                 @media ${PORTRAIT_MQ} {
                   .canvas-controls, .canvas-container.pb-active .canvas-controls {
-                    position: fixed; top: auto; right: max(8px, env(safe-area-inset-right, 0px));
-                    bottom: calc(6px + env(safe-area-inset-bottom, 0px));
-                    display: flex; flex-direction: row; gap: 6px; z-index: 170;
+                    top: auto; left: auto; right: 6px; bottom: calc(var(--bottom-nav-height) + 2px);
+                    display: flex; flex-direction: row; gap: 2px; padding: 3px;
+                    background: color-mix(in srgb, var(--bg2), transparent 6%);
+                    border: 1px solid var(--border2); border-radius: 13px;
+                    box-shadow: 0 4px 16px rgba(0,0,0,.5);
                   }
-                  .canvas-controls .cbtn { width: 40px; height: 40px; box-shadow: none; background: var(--bg3); border-color: var(--border2); }
+                  .canvas-controls .cbtn { width: 38px; height: 38px; border: 0; border-radius: 10px; background: transparent; box-shadow: none; backdrop-filter: none; }
+                  .canvas-controls .cbtn:active { background: var(--bg4); }
+                  .canvas-controls .cbtn.on { background: var(--bg4); }
                   .canvas-controls .zoom-btn, .canvas-controls .track-btn { display: none; }
+                  /* while a run is going the pill is hidden (the progress panel rests on the tabs);
+                     a panel still shown afterwards gets the pill floating above it */
+                  #ca-col:has(#proc-bar.shown) .canvas-controls { bottom: calc(var(--pb-h, 0px) + 8px); }
+                  .canvas-container.pb-active .canvas-controls { display: none; }
+                  /* a result card over the bottom: the pill sits at the right just above it */
+                  #ca-col:has(.result-card) .canvas-controls { bottom: calc(var(--bottom-nav-height, 0px) + 8px + var(--rc-h, 136px) + 8px); }
                 }
             `}} />
         </div>

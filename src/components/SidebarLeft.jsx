@@ -1,5 +1,5 @@
 import React from 'react';
-import { boostColor, compColor } from '../engine/render-utils.js';
+import { boostColor, compColor, partTitle } from '../engine/render-utils.js';
 import { MOBILE_MQ } from '../mobile.js';
 import {
   Plus,
@@ -97,7 +97,7 @@ export function SidebarLeft({
 
   const summaryLine = summary.empty ? 'No circuit yet'
     : summary.error ? 'The JSON has an error'
-    : `${plural(summary.parts, 'part')}, ${plural(summary.nets, 'net')}`;
+    : `${plural(summary.parts, 'part')}, ${plural(summary.nets, 'connection')}`;
 
   return (
     <aside id="lsb" className={`${editorOpen ? 'json-open' : ''} ${mobileOpen ? 'mobile-open' : ''}`}>
@@ -221,16 +221,17 @@ export function SidebarLeft({
                   <span className="comp-dot" aria-hidden="true" />
                   <div className="comp-id-tag">{c.id}</div>
                   <div className="comp-info">
-                    <div className="comp-name">{c.name}</div>
+                    <div className="comp-name">{partTitle(c) || c.name}</div>
                     {c.placeholder && <div className="comp-standin" title="Not in any library: a plain pin header. Check the pins or replace it (select the part, Inspector).">stand-in — check pins</div>}
-                    <div className="comp-value">{c.value}</div>
+                    {/* the part's kind, only when the line above does not already say it (Resistor under 330 Ω) */}
+                    {c.name && c.name !== '?' && c.name !== partTitle(c) && <div className="comp-value">{c.name}</div>}
                   </div>
                   <div className="comp-actions">
-                    <div className="comp-pins-tag">{c.pins.length === 1 ? '1 pin' : `${c.pins.length} pins`}</div>
                     <button
                       className="edit-mini-btn"
                       onClick={(e) => { e.stopPropagation(); onEditComponent(c.id); }}
-                      title="Edit part"
+                      title={`Edit part (${c.pins.length === 1 ? '1 pin' : `${c.pins.length} pins`})`}
+                      aria-label="Edit part"
                     >
                       <Pencil size={11} />
                     </button>
@@ -690,12 +691,6 @@ export function SidebarLeft({
         }
         .comp-standin { font-size: var(--fs-11); font-weight: 600; color: var(--org); margin-top: 1px; }
         .comp-card:has(.comp-standin) { border-style: dashed; }
-        .comp-pins-tag {
-           font-size: var(--fs-xs);
-           font-weight: 500;
-           color: var(--txt2);
-           white-space: nowrap;
-        }
         .edit-mini-btn {
           background: none;
           border: none;

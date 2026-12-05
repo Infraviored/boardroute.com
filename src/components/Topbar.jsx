@@ -460,10 +460,12 @@ export function Topbar({
           .logo-sep { display: none; }
         }
 
+        /* the coloured bars run edge to edge: no inner padding, the track's rounding cuts them */
         .workflow-track {
           display: flex;
           gap: 0;
-          padding: 2px;
+          padding: 0;
+          overflow: hidden;
           background: rgba(0,0,0,0.22);
           border-radius: 10px;
           border: 1px solid var(--border);
@@ -484,25 +486,16 @@ export function Topbar({
           transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, opacity 0.14s ease, box-shadow 0.14s ease, transform 0.14s ease;
           position: relative;
           border-radius: 0;
-          clip-path: polygon(
-            calc(100% - 10px) 0%, 
-            100% 50%, 
-            calc(100% - 10px) 100%, 
-            0% 100%, 
-            10px 50%, 
-            0% 0%
-          );
+          clip-path: polygon(calc(100% - 10px) 0%, 100% 50%, calc(100% - 10px) 100%, 0% 100%, 10px 50%, 0% 0%);
           margin-left: -9px;
         }
         
         .flow-btn:first-child {
-          border-radius: 8px 0 0 8px;
           padding-left: 20px;
           margin-left: 0;
           clip-path: polygon(calc(100% - 10px) 0%, 100% 50%, calc(100% - 10px) 100%, 0% 100%, 0% 0%);
         }
         .flow-btn:last-child {
-          border-radius: 0 8px 8px 0;
           padding-right: 20px;
           clip-path: polygon(100% 0%, 100% 100%, 0% 100%, 10px 50%, 0% 0%);
         }
@@ -528,7 +521,25 @@ export function Topbar({
           color: var(--txt0);
           z-index: 5;
           opacity: 1 !important; /* Force visibility even if disabled */
+          filter: none !important; /* disabled steps are greyed (index.css); the running one keeps its colour */
+          animation: flow-run-pulse 1.6s ease-in-out infinite;
         }
+        .flow-btn.processing::before { animation: flow-run-bar 1.6s ease-in-out infinite; }
+        /* the running step breathes in its own colour: bar and tint (the text stays white) */
+        @keyframes flow-run-pulse {
+          0%, 100% { background-image: linear-gradient(color-mix(in srgb, var(--flow-color), transparent 93%), color-mix(in srgb, var(--flow-color), transparent 93%)); }
+          50% { background-image: linear-gradient(color-mix(in srgb, var(--flow-color), transparent 78%), color-mix(in srgb, var(--flow-color), transparent 78%)); }
+        }
+        @keyframes flow-run-bar {
+          0%, 100% { opacity: 0.45; box-shadow: none; }
+          50% { opacity: 1; box-shadow: 0 0 10px var(--flow-color); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .flow-btn.processing, .flow-btn.processing::before { animation: none; }
+        }
+
+        /* the track clips its steps: draw the keyboard focus ring inside the button */
+        .workflow-track .flow-btn:focus-visible { outline-offset: -4px !important; }
 
         .flow-btn.completed svg { color: var(--flow-color); opacity: 0.9; }
         .flow-btn.next svg, .flow-btn.processing svg {
@@ -538,6 +549,8 @@ export function Topbar({
         .flow-btn.completed::before, .flow-btn.next::before, .flow-btn.processing::before {
           content: '';
           position: absolute;
+          /* Florian's design: the bar sits on the button's top edge, edge to edge; the chevron
+             clip cuts it, so the gap between two steps runs through the bar. Never inset it. */
           top: 0;
           left: 0;
           right: 0;
@@ -755,16 +768,32 @@ export function Topbar({
         @media ${PORTRAIT_MQ} {
           #topbar {
             grid-template-columns: auto minmax(0, 1fr) auto;
-            grid-template-rows: 40px;
-            column-gap: 8px;
-            padding: max(4px, env(safe-area-inset-top, 0px)) max(8px, env(safe-area-inset-right, 0px)) 4px max(8px, env(safe-area-inset-left, 0px)) !important;
+            grid-template-rows: 34px;
+            column-gap: 4px;
+            padding: max(4px, env(safe-area-inset-top, 0px)) max(2px, env(safe-area-inset-right, 0px)) 4px max(6px, env(safe-area-inset-left, 0px)) !important;
           }
-          #topbar .logo { font-size: 11px; padding: 0 !important; }
+          /* both pictures scale with the logo's width (as on the desktop) */
+          #topbar .logo { font-size: 15px; padding: 0 !important; margin-right: 0; width: clamp(104px, 30vw, 140px) !important; gap: 1.5%; align-items: flex-end; }
+          #topbar .logo .logo-board { width: 56.5%; height: auto; }
+          #topbar .logo .logo-route { width: 42%; height: auto; margin-bottom: 4.8%; }
           #topbar .workflow-track { grid-column: 2; grid-row: 1; }
-          #topbar .workflow-track .flow-btn { min-height: 38px; padding: 0 6px 0 16px; gap: 0; font-size: var(--fs-13); }
+          #topbar .workflow-track .flow-btn { min-height: 31px; padding: 0 4px 0 16px; gap: 0; font-size: var(--fs-13); }
           #topbar .workflow-track .flow-btn:first-child { padding-left: 8px; }
           #topbar .workflow-track .flow-btn svg { display: none; }
-          .mobile-more-btn { grid-column: 3; grid-row: 1; margin-left: 0; width: 40px; height: 40px; min-width: 40px; }
+          /* the steps sit 3 px apart: the slanted gap along each chevron cuts the colour bar */
+          #topbar .workflow-track .flow-btn:not(:first-child) { margin-left: -7px; }
+          /* the menu: just its three dots, no box, narrow and close to the steps; the room goes to the logo */
+          #topbar .mobile-more-btn { grid-column: 3; grid-row: 1; margin: -4px 0; width: 40px; height: 42px; min-width: 40px; padding: 0; background: none; border: 0; }
+          /* a locked step still hints at its own colour: a faint top bar and tint, the label
+             readable but secondary (not the near-invisible grey of index.css) */
+          #topbar .workflow-track .flow-btn:disabled:not(.processing):not(.completed) {
+            opacity: 1; filter: none; color: var(--txt1);
+            background-image: linear-gradient(color-mix(in srgb, var(--flow-color), transparent 93%), color-mix(in srgb, var(--flow-color), transparent 93%));
+          }
+          #topbar .workflow-track .flow-btn:disabled:not(.processing):not(.completed)::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+            background: var(--flow-color); opacity: 0.3; pointer-events: none;
+          }
         }
 
         /* "Link copied" after Share link in the menu (the menu closes at once) */

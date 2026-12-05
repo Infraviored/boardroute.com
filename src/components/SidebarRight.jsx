@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { MOBILE_MQ } from '../mobile.js';
 import { PartActions } from './PartActions.jsx';
 import { isResistor, bandsOf, parseOhms, ringsFor } from '../engine/resistor-code.js';
@@ -28,10 +28,11 @@ function BoardSizeRow({ view, setView, components, wires }) {
   return (
     <div className="rs-board" title="The perfboard you have: Wire and Compact make the layout fit on it. Leave a side empty for any length.">
       <div className="rs-board-row">
-        <span className="rs-board-l">Board</span>
-        <input type="number" min="1" max="500" inputMode="numeric" placeholder="any" aria-label="Board columns" value={v.boardCols ?? ''} onChange={e => set({ boardCols: e.target.value })} />
+        <span className="rs-board-l">Max size</span>
+        <input type="number" min="1" max="500" inputMode="numeric" placeholder="no limit" aria-label="Board width in holes" value={v.boardCols ?? ''} onChange={e => set({ boardCols: e.target.value })} />
         <span className="rs-board-x">×</span>
-        <input type="number" min="1" max="500" inputMode="numeric" placeholder="any" aria-label="Board rows" value={v.boardRows ?? ''} onChange={e => set({ boardRows: e.target.value })} />
+        <input type="number" min="1" max="500" inputMode="numeric" placeholder="no limit" aria-label="Board height in holes" value={v.boardRows ?? ''} onChange={e => set({ boardRows: e.target.value })} />
+        <span className="rs-board-unit">holes</span>
         {sized && <button type="button" className="rs-board-clear" onClick={() => set({ boardCols: null, boardRows: null })} aria-label="Any board size" title="Any board size"><X size={12} /></button>}
       </div>
       {frame && <div className="rs-board-row"><span className="rs-board-l" /><span className={`rs-board-fit ${frame.fits ? 'ok' : 'bad'}`}>{frame.fits ? 'layout fits' : `layout is ${frame.need.cols} × ${frame.need.rows}`}</span></div>}
@@ -114,6 +115,13 @@ export function SidebarRight({
   }, [selKey, selectedNet, open.comp, open.nets]);
 
   const netCount = Object.keys(nets).length;
+  // who is on each net ("U1.5V, J2.1"): auto-made names like B1 say nothing, the pins do
+  const members = useMemo(() => {
+    void nets; // new on every board tick: pins are edited in place
+    const m = {};
+    for (const c of components) for (const p of c.pins) if (p.net) (m[p.net] ||= []).push(`${c.id}.${p.lbl}`);
+    return m;
+  }, [components, nets]);
   const done = stats.completion >= 100;
   // a net with a single pin connects nothing (typically left over after a part was changed)
   const lonely = Object.entries(nets).filter(([, pins]) => pins.length === 1).map(([name]) => name);
@@ -128,7 +136,7 @@ export function SidebarRight({
       <div className="rs-stats" aria-label="Board stats">
         <div className="rs-stat-grid">
           <div className="rs-stat"><span className="rs-v">{stats.components}</span><span className="rs-l">Parts</span></div>
-          <div className="rs-stat"><span className="rs-v">{stats.nets}</span><span className="rs-l">Nets</span></div>
+          <div className="rs-stat"><span className="rs-v">{stats.nets}</span><span className="rs-l">Connections</span></div>
           <div className="rs-stat"><span className="rs-v">{stats.footprint || '—'}</span><span className="rs-l">Holes</span></div>
           <div className="rs-stat"><span className="rs-v">{stats.wireLength || '—'}</span><span className="rs-l">Wire</span></div>
         </div>
@@ -140,7 +148,7 @@ export function SidebarRight({
           {stats.jumpers > 0 && <span className="rs-jumpers">{stats.jumpers} jumper{stats.jumpers === 1 ? '' : 's'}</span>}
         </div>
         {lonely.length > 0 && (
-          <div className="rs-lonely" title="Give another pin the same net name, or remove the net from that pin">
+          <div className="rs-lonely" title="Give another pin the same connection name, or remove the connection from that pin">
             <AlertTriangle size={13} /> <span>{lonely.join(', ')} {lonely.length === 1 ? 'has' : 'have'} only one pin, connected to nothing</span>
           </div>
         )}
@@ -151,10 +159,8 @@ export function SidebarRight({
       <section className={`rs-sec ${open.comp ? 'open' : ''}`}>
         <button type="button" className="rs-head" onClick={() => toggle('comp')} aria-expanded={!!open.comp}>
           <MousePointer2 size={15} />
-          <span className="rs-title">{selectedComp?.name && selectedComp.name !== '?' ? selectedComp.name : 'Part'}</span>
-          {selectedComp
-            ? <span className="rs-chip">{selectedComp.id}</span>
-            : <span className="rs-chip muted">none</span>}
+          <span className="rs-title">{selectedComp ? (selectedComp.name && selectedComp.name !== '?' ? selectedComp.name : 'Part') : 'Selected part'}</span>
+          {selectedComp && <span className="rs-chip">{selectedComp.id}</span>}
           <ChevronDown size={14} className="rs-chev" />
         </button>
 
@@ -210,7 +216,7 @@ export function SidebarRight({
             </div>
           </div>
         ) : (
-          <div className="rs-hint">Click a part on the board or in the Parts list.</div>
+          <div className="rs-hint">Select a part on the board or in the Parts list to see its pins.</div>
         ))}
       </section>
 
@@ -218,7 +224,7 @@ export function SidebarRight({
       <section className={`rs-sec ${open.nets ? 'open' : ''}`}>
         <button type="button" className="rs-head" onClick={() => toggle('nets')} aria-expanded={!!open.nets}>
           <Share2 size={15} />
-          <span className="rs-title">Nets</span>
+          <span className="rs-title">Connections</span>
           {selectedNet
             ? <span className="rs-chip" style={{ '--chip-color': netColor(selectedNet) }}>{selectedNet}</span>
             : <span className="rs-chip muted">{netCount}</span>}
@@ -227,7 +233,7 @@ export function SidebarRight({
 
         {open.nets && (
           <div id="netPanel">
-            {netCount === 0 && <div className="rs-hint">No nets yet.</div>}
+            {netCount === 0 && <div className="rs-hint">No connections yet.</div>}
             {Object.entries(nets).map(([name, pins]) => {
               const isMarked = activeNets.includes(name);
               return (
@@ -239,9 +245,12 @@ export function SidebarRight({
                   onMouseLeave={() => setHoveredNet(null)}
                   onClick={() => setSelectedNet(selectedNet === name ? null : name)}
                 >
-<span className="net-dot" aria-hidden="true" />
-                  <span className="net-name">{name}</span>
-                  <span className={`net-count ${pins.length === 1 ? 'lonely' : ''}`} title={pins.length === 1 ? 'Only one pin: connected to nothing' : undefined}>{pins.length === 1 ? '1 pin' : `${pins.length} pins`}</span>
+                  <span className="net-dot" aria-hidden="true" />
+                  <span className="net-text">
+                    <span className="net-name">{name}</span>
+                    {members[name] && <span className="net-members">{members[name].join(' · ')}</span>}
+                  </span>
+                  {pins.length === 1 && <span className="net-count lonely" title="Only one pin: connected to nothing">1 pin</span>}
                 </div>
               );
             })}
@@ -317,7 +326,8 @@ export function SidebarRight({
         }
         .rs-stat-grid {
           display: grid;
-          grid-template-columns: repeat(4, minmax(0, 1fr));
+          /* Connections is the long word: its tile gets the room */
+          grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 0.85fr);
           gap: 4px;
         }
         .rs-stat {
@@ -374,8 +384,9 @@ export function SidebarRight({
         .rs-lonely svg { flex: none; margin-top: 1px; }
         .rs-board { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; font-size: var(--fs-12); color: var(--txt2); }
         .rs-board-row { display: flex; align-items: center; gap: 5px; min-width: 0; }
-        .rs-board-l { font-weight: 600; width: 44px; flex: none; }
-        .rs-board input { width: 42px; height: 24px; padding: 0 4px; text-align: center; background: var(--bg0); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--txt0); font: inherit; font-size: var(--fs-12); -moz-appearance: textfield; flex: none; }
+        .rs-board-l { font-weight: 600; width: 58px; flex: none; }
+        .rs-board-unit { margin-left: 2px; }
+        .rs-board input { width: 58px; height: 24px; padding: 0 4px; text-align: center; background: var(--bg0); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--txt0); font: inherit; font-size: var(--fs-12); -moz-appearance: textfield; flex: none; }
         .rs-board input::-webkit-outer-spin-button, .rs-board input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
         .rs-board input:focus { outline: none; border-color: var(--ui-accent-hover); }
         .rs-board-x { color: var(--txt2); }
@@ -532,8 +543,10 @@ export function SidebarRight({
            border-color: var(--border2);
            box-shadow: inset 0 0 0 1px var(--border2);
         }
-.net-name { 
-          flex: 1; 
+        .net-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+        .net-members { font-size: var(--fs-11); color: var(--txt2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .net-name {
+          min-width: 0;
           font-size: var(--fs-md); 
           color: var(--txt0); 
           font-family: 'Consolas', monospace; 

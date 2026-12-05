@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
-import { MOBILE_MQ, LANDSCAPE_MQ } from '../mobile.js';
+import { MOBILE_MQ, LANDSCAPE_MQ, PORTRAIT_MQ } from '../mobile.js';
 import { X, Link2, Check, Download, Minimize2, CircleCheck, Trophy } from 'lucide-react';
 
 // Floating summary after a Wire/Compact run: footprint, wire length, jumpers, change vs. the
@@ -35,7 +35,7 @@ export function ResultCard({ result, onClose, onCompact, onExport, onShare }) {
   const sizeLine = shrunk ? `${width} × ${height} holes, was ${start.width} × ${start.height}` : `${width} × ${height} holes`;
   const subLine = optimal ? 'Smallest possible board, proven'
     : mode === 'compact' ? (shrunk ? `No board can be smaller than ${bound} holes` : `No smaller layout this run · minimum ${bound} holes`)
-    : 'Every net is connected';
+    : 'Every connection is wired';
 
   // before/after sketch to scale: the old board dashed, the new one filled
   const sketch = shrunk && (() => {
@@ -89,7 +89,7 @@ export function ResultCard({ result, onClose, onCompact, onExport, onShare }) {
 
       <div className="rc-actions">
         {!optimal && (
-          <button className="rc-btn compact" onClick={onCompact}>
+          <button className={`rc-btn compact${mode === 'compact' ? ' again' : ''}`} onClick={onCompact}>
             <Minimize2 size={14} /> {mode === 'compact' ? 'Compact again' : 'Compact'}
           </button>
         )}
@@ -142,9 +142,6 @@ export function ResultCard({ result, onClose, onCompact, onExport, onShare }) {
         .rc-btn:hover:not(:disabled) { background: var(--ui-neutral-hover); }
         .rc-btn:active:not(:disabled) { background: var(--ui-neutral-active); }
         .rc-btn:disabled { opacity: 0.6; cursor: default; }
-        /* Compact is always the purple step, outlined so it never fights the card's own colour */
-        .rc-btn.compact { color: var(--step-compact); border-color: color-mix(in srgb, var(--step-compact), transparent 50%); }
-        .rc-btn.compact:hover:not(:disabled) { background: color-mix(in srgb, var(--step-compact), transparent 86%); border-color: var(--step-compact); }
         .rc-btn.primary { background: var(--ui-purple); border-color: var(--ui-purple); color: var(--ui-purple-text); }
         .rc-btn.primary:hover:not(:disabled) { background: var(--ui-purple-hover); }
         .rc-btn.primary:active:not(:disabled) { background: var(--ui-purple-active); }
@@ -161,6 +158,26 @@ export function ResultCard({ result, onClose, onCompact, onExport, onShare }) {
           .rc-close { width: 40px; height: 40px; margin: -12px -12px -12px 0; align-items: center; justify-content: center; }
           .rc-actions { gap: 6px; }
           .rc-btn { min-height: 40px; padding: 0 8px; }
+        }
+        /* Phone upright. One colour rule: the card (line, icon, title, sketch) wears the step it
+           reports; the one FILLED button is the step to take next (Wired: Compact in its purple;
+           Compacted: Share link), the others are plain outlines. The three buttons are equal. */
+        @media ${PORTRAIT_MQ} {
+          .result-card { padding: 10px 14px 14px; }
+          .rc-head { min-height: 32px; }
+          .rc-title { font-size: var(--fs-13); }
+          .rc-ok { width: 16px; height: 16px; }
+          .rc-close { width: 32px; height: 32px; margin: -2px -6px -2px 0; border-radius: 50%; background: var(--ui-ghost-hover); color: var(--txt0); align-items: center; justify-content: center; }
+          .rc-body { margin: 6px 0 14px; gap: 16px; }
+          .rc-big { font-size: 1.65rem; }
+          .rc-lines { gap: 4px; }
+          .rc-size { font-size: var(--fs-15); line-height: 1.25; }
+          .rc-sub { font-size: var(--fs-13); color: color-mix(in srgb, var(--txt0), var(--txt1) 30%); line-height: 1.35; }
+          .rc-actions { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+          .rc-btn { min-width: 0; padding: 0 4px; font-size: var(--fs-13); }
+          .rc-btn svg { display: none; }
+          .rc-btn.compact.again { color: var(--txt0); border-color: var(--border2); }
+          .rc-btn.compact.again:hover:not(:disabled) { background: var(--ui-neutral-hover); border-color: var(--border2); }
         }
         @media ${LANDSCAPE_MQ} {
           .result-card { width: min(420px, calc(100% - 260px)); padding: 8px 12px 10px; }

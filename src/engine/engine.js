@@ -162,6 +162,26 @@ export class AutorouterEngine {
         this.changed();
     }
 
+    // A finished board put on screen (link, saved board) lies the way the screen does, like a
+    // layout() result: on a tall screen a wide board is turned 90° about its centre. True if turned.
+    turnToScreen(orient) {
+        if (orient !== 'portrait' || !this.components.length) return false;
+        const sc = scoreState(this.components, this.wires);
+        if (!(sc.width > sc.height)) return false;
+        const centre = () => {
+            const b = calculateComponentBounds(this.components);
+            return [Math.round((b.minCol + b.maxCol + 1) / 2), Math.round((b.minRow + b.maxRow + 1) / 2)];
+        };
+        const [x0, y0] = centre();
+        turnBoard90(this.components, this.wires);
+        const [x1, y1] = centre();
+        const dx = x0 - x1, dy = y0 - y1;
+        this.components.forEach(c => moveComp(c, c.ox + dx, c.oy + dy));
+        this.wires.forEach(w => (w.path || []).forEach(pt => { pt.col += dx; pt.row += dy; }));
+        this.changed();
+        return true;
+    }
+
     // a new tick tells the UI the board changed, also where the arrays are the same objects
     changed() {
         this.tick++;
@@ -278,21 +298,21 @@ export class AutorouterEngine {
         };
         const nWorkers = typeof Worker === 'undefined' ? 0 : this.workerCount();
         const label = refine ? 'Compacting' : 'Wiring';
-        const cores = nWorkers > 1 ? ` on ${nWorkers} cores` : '';
         const progressTick = () => {
             const now = performance.now();
             if (!best) {
-                this.onProgress?.(null, firstOnly ? 'Arranging parts until every net is wired…' : 'Searching for a first routable layout…',
-                    `${((now - t0) / 1000).toFixed(0)} s${cores}`);
+                this.onProgress?.(null, firstOnly ? 'Arranging parts until every net is wired' : 'Searching for a first routable layout',
+                    `Running for ${((now - t0) / 1000).toFixed(0)} s`);
                 return;
             }
             const window = Math.max(stallMs, (lastImprove - t0) * 0.5);
             const since = (now - lastImprove) / 1000;
             const m = best.metrics;
             this.onProgress?.(Math.min(100, ((now - lastImprove) / window) * 100),
-                m.optimal ? `Perfect: ${m.width}×${m.height} = ${m.area} holes` : `${label}… best ${m.width}×${m.height} = ${m.area} holes`,
+                m.optimal ? `Perfect: ${m.width}×${m.height} = ${m.area} holes` : `${label}: best ${m.width}×${m.height} = ${m.area} holes`,
+                // the bar fills while nothing better turns up; a better board starts it again
                 m.optimal ? 'provably the smallest board, no need to search further'
-                    : `no board can be smaller than ${m.bound} holes · last improvement ${since.toFixed(0)} s ago · stops after ${(window / 1000).toFixed(0)} s without one${cores}`);
+                    : `Smallest possible ${m.bound} holes · stops in ${Math.max(0, Math.ceil(window / 1000 - since))} s`);
         };
         const initial = refine && this.components.length ? this.components : null;
         // Compact must never hand back a worse board than it started from: a fully wired
@@ -312,7 +332,7 @@ export class AutorouterEngine {
                 this.onStatusUpdate?.({ best: metrics });
             }
         }
-        this.onStatusUpdate?.({ title: refine ? 'Compacting layout…' : 'Arranging parts until every net is wired…', best: best ? best.metrics : null });
+        this.onStatusUpdate?.({ title: refine ? 'Compacting' : 'Arranging parts until every net is wired', best: best ? best.metrics : null });
         const ticker = setInterval(progressTick, 200);
         progressTick();
 
@@ -383,7 +403,7 @@ export class AutorouterEngine {
         const { polishMsPerPart, polishMinMs, polishMaxMs } = this.layoutConfig;
         if (!polishMsPerPart) return;
         const budgetMs = Math.max(polishMinMs, Math.min(polishMaxMs, polishMsPerPart * compDefs.length));
-        this.onProgress?.(null, 'Tidying up…', 'same board size: lining parts up, straighter wires, room around connectors');
+        this.onProgress?.(null, 'Tidying up', 'same board size: lining parts up, straighter wires, room around connectors');
         let res = null;
         try {
             if (typeof Worker === 'undefined') {

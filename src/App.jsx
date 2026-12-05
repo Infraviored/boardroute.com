@@ -25,7 +25,7 @@ import { scoreState } from './engine/metrics.js';
 import { netCompletion } from './engine/net-completion.js';
 import { useBoardView } from './hooks/useBoardView.js';
 import { normalizeBoardView, photoTurn } from './engine/render-utils.js';
-import { ChevronLeft, ChevronRight, List, SlidersHorizontal } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ChevronUp, Cpu, SlidersHorizontal } from 'lucide-react';
 import { MOBILE_MQ, PORTRAIT_MQ, isMobile, isPortraitPhone } from './mobile.js';
 import { exampleLayout } from './example-layout.js';
 
@@ -41,9 +41,9 @@ function persist(key, value) {
 
 const CONFIRM_CLOSED = { isOpen: false, type: null, targetId: null };
 const CONFIRM_TEXT = {
-  pin: id => ({ title: `Disconnect ${id}?`, message: 'The pin leaves its net and the wires are routed again.', action: 'Disconnect pin' }),
+  pin: id => ({ title: `Disconnect ${id}?`, message: 'The pin leaves its connection and the wires are routed again.', action: 'Disconnect pin' }),
   comp: id => ({ title: `Delete ${id}?`, message: 'The part and its wires are removed from the board.', action: 'Delete part' }),
-  net: id => ({ title: `Clear the wires of ${id}?`, message: 'The net stays, only its wires are removed.', action: 'Clear wires' }),
+  net: id => ({ title: `Clear the wires of ${id}?`, message: 'The connection stays, only its wires are removed.', action: 'Clear wires' }),
   reset: () => ({ title: 'Reset the board?', message: 'Every part and wire is removed and the starter circuit is loaded.', action: 'Reset board' }),
 };
 
@@ -419,7 +419,7 @@ const [board, setBoard] = useState(() => {
         kind: 'warn',
         title: 'No fully routed layout found',
         text: cert
-          ? `Parts ${cert.parts.join(', ')} and nets ${cert.nets.join(', ')} form a ${cert.type} structure, so wires have to cross somewhere, and even with jumper wires no complete layout turned up. Try Wire again.`
+          ? `Parts ${cert.parts.join(', ')} and connections ${cert.nets.join(', ')} form a ${cert.type} structure, so wires have to cross somewhere, and even with jumper wires no complete layout turned up. Try Wire again.`
           : 'The search found no layout where every wire fits, even with jumper wires. Try Wire again, or give parts with many pins more room between their pin rows.',
       });
     } else if (res?.jumpers > 0) {
@@ -427,7 +427,7 @@ const [board, setBoard] = useState(() => {
         kind: 'info',
         title: `Layout needs ${jumperText(res.jumpers)}`,
         text: cert
-          ? `This circuit cannot be built on one layer without crossings: parts ${cert.parts.join(', ')} and nets ${cert.nets.join(', ')} form a ${cert.type} structure. boardroute added ${jumperText(res.jumpers)}, drawn as arcs: insulated wire on the component side, bridging over the wiring underneath.`
+          ? `This circuit cannot be built on one layer without crossings: parts ${cert.parts.join(', ')} and connections ${cert.nets.join(', ')} form a ${cert.type} structure. boardroute added ${jumperText(res.jumpers)}, drawn as arcs: insulated wire on the component side, bridging over the wiring underneath.`
           : `No layout without crossings turned up, most likely because some wires don't fit between closely spaced pins. boardroute added ${jumperText(res.jumpers)}, drawn as arcs: insulated wire on the component side, bridging over the wiring underneath.`,
       });
     }
@@ -796,19 +796,38 @@ const [board, setBoard] = useState(() => {
     return () => window.removeEventListener('keydown', onKey);
   }, [toggleSide, toggleCoords, status.isProcessing, workflowStep, runLayout, selectedId, viewSide, handleRotateComp]);
 
+  // a tall phone shows a tall board (turned like a Wire/Compact result), unless a board size is set
+  const turnToScreen = useCallback(() => {
+    const bv = normalizeBoardView(boardView);
+    if (isPortraitPhone() && !bv.boardCols && !bv.boardRows) engine.turnToScreen('portrait');
+  }, [engine, boardView]);
+
+  // the board saved from the last visit too (runs after the effect that restores it)
+  const turnedOnStart = useRef(false);
+  useEffect(() => {
+    if (turnedOnStart.current) return;
+    turnedOnStart.current = true;
+    turnToScreen();
+  }, [turnToScreen]);
+
   // after a whole board was put on the engine (example, share link, saved circuit)
   const boardLoaded = useCallback((step, { title = null, current = null } = {}) => {
+    turnToScreen();
     setNotice(null);
     setResultCard(null); // its numbers belong to the board that was there
     setExampleTitle(title);
     setCloudCurrent(current);
     setQuietHints(step >= 2);
     setWorkflowStep(step); setSnapCounter(c => c + 1); saveHistory(current);
-  }, [saveHistory]);
+  }, [saveHistory, turnToScreen]);
 
+  const [introDismissed, setIntroDismissed] = useState(() => { try { return !!localStorage.getItem('pcb_intro_dismissed'); } catch { return false; } });
+  // opened through /?example=<id> (the address is cleaned right after): no pitch strip for them
+  const [openedWithExample] = useState(() => !!new URLSearchParams(window.location.search).get('example'));
   // Example circuits load bare (no wires): placed on the board, all three steps still to do.
   const loadExample = useCallback((ex) => {
     setExamplesOpen(null);
+    setIntroDismissed(true); // the visitor picked a circuit: the pitch strip has done its job (not stored)
     setPictures({});
     setJsonInput(JSON.stringify(ex.circuit, null, 2));
     engine.initializeBoard(processTemplate(ex.circuit));
@@ -958,9 +977,8 @@ const [board, setBoard] = useState(() => {
   }, [loadShare, loadCircuitLink, engine]);
 
   // First-visit strip above the board: same visit that gets the showcase board, until dismissed once.
-  const [introDismissed, setIntroDismissed] = useState(() => { try { return !!localStorage.getItem('pcb_intro_dismissed'); } catch { return false; } });
   const dismissIntro = () => { setIntroDismissed(true); persist('pcb_intro_dismissed', '1'); };
-  const introOpen = firstVisit && !introDismissed && shareState === 'none' && !new URLSearchParams(window.location.search).get('example');
+  const introOpen = firstVisit && !introDismissed && shareState === 'none' && !openedWithExample;
 
   const examplesStarted = useRef(false);
   useEffect(() => {
@@ -1143,16 +1161,16 @@ const [board, setBoard] = useState(() => {
       <button className={`mobile-edge right ${mobileDrawer ? 'hide' : ''}`} onClick={() => setMobileDrawer('inspector')} aria-label="Open inspector">
         <span>Inspector</span><ChevronLeft size={14} />
       </button>
-      {/* phone upright: Parts and Inspector as tabs in a bar at the bottom (the board buttons
-          of PcbCanvas sit at its right end); tapping the open one closes it */}
-      <nav className="mobile-tabbar" aria-label="Panels">
-        <button type="button" className={`mtab ${mobileDrawer === 'parts' ? 'on' : ''}`} onClick={() => setMobileDrawer(d => d === 'parts' ? null : 'parts')} aria-pressed={mobileDrawer === 'parts'}>
-          <List size={16} /><span>Parts</span>{board.components.length > 0 && <span className="mtab-count">{board.components.length}</span>}
+      {/* phone upright: a bottom bar with Parts and Inspector. It never moves; a tap opens that
+          sheet above the bar (tapping the open tab, or the dimmed board, closes it). The board
+          buttons float separately over the board (PcbCanvas). */}
+      {[['parts', 'Parts', board.components.length], ['inspector', 'Inspector', 0]].map(([key, label, count]) => (
+        <button key={key} type="button" className={`msheet-tab ${key} ${mobileDrawer === key ? 'on' : ''}`}
+          onClick={() => setMobileDrawer(d => d === key ? null : key)} aria-expanded={mobileDrawer === key}
+          aria-label={mobileDrawer === key ? `Close ${label.toLowerCase()}` : `Open ${label.toLowerCase()}`}>
+          <span className="msheet-label">{key === 'parts' ? <Cpu size={17} className="msheet-icon" aria-hidden="true" /> : <SlidersHorizontal size={17} className="msheet-icon" aria-hidden="true" />}{label}{count > 0 && <span className="msheet-count">{count}</span>}<ChevronUp size={16} className="msheet-chev" aria-hidden="true" /></span>
         </button>
-        <button type="button" className={`mtab ${mobileDrawer === 'inspector' ? 'on' : ''}`} onClick={() => setMobileDrawer(d => d === 'inspector' ? null : 'inspector')} aria-pressed={mobileDrawer === 'inspector'}>
-          <SlidersHorizontal size={16} /><span>Inspector</span>
-        </button>
-      </nav>
+      ))}
       <ExamplesOverlay isOpen={!!examplesOpen} firstVisit={examplesOpen === 'first'} examples={examples} onClose={closeExamples} onSelect={loadExample} />
       <FastTooltips />
       <LibraryOverlay isOpen={isLibraryOpen} onClose={() => { setIsLibraryOpen(false); setReplacing(null); }} onSelect={(c) => (replacing ? handleReplaceWith(c) : handleAddFromLibrary(c))}
@@ -1201,7 +1219,7 @@ const [board, setBoard] = useState(() => {
         .intro-actions { display: flex; gap: 8px; flex-shrink: 0; }
         .intro-close { background: none; border: none; color: var(--txt1); font-size: var(--fs-18); line-height: 1; cursor: pointer; padding: 4px 8px; border-radius: 6px; }
         .intro-close:hover { color: var(--txt0); background: var(--bg4); }
-        .mobile-drawer-backdrop, .mobile-edge, .mobile-tabbar { display: none; }
+        .mobile-drawer-backdrop, .mobile-edge, .msheet-tab { display: none; }
 
         @media ${MOBILE_MQ} {
           .intro-strip { margin: 0; border-radius: 0; border-width: 0 0 1px; padding: 6px 4px 6px 10px; flex-wrap: nowrap; gap: 8px; }
@@ -1302,40 +1320,88 @@ const [board, setBoard] = useState(() => {
           }
         }
 
-        /* Phone upright: a tab bar at the bottom (Parts, Inspector, then the board buttons), the
-           panels as sheets rising above it; the canvas ends at the bar, nothing lies on the board */
+        /* Phone upright: the board reaches the bottom of the screen. Parts and Inspector are the
+           top edges of their sheets peeking out at the bottom left and right (grip + up chevron
+           say "pulls up"); the open sheet carries both tabs on its top edge, the open one merged
+           into it. The board buttons float between them as their own pill (PcbCanvas). */
         @media ${PORTRAIT_MQ} {
+          :root {
+            --sheet-h: min(70dvh, 620px);
+            /* the bottom safe area, capped: Chrome on Android reports ~50 px for its own nav bar
+               although the page does not reach under it (tabs came out three times as tall) */
+            --sab: min(env(safe-area-inset-bottom, 0px), 14px);
+            --mtab-h: 46px;
+            /* what lies over the bottom of the canvas: the Parts / Inspector tabs. The result card
+               rests just above them; the button pill (PcbCanvas) then moves up above the card */
+            --bottom-nav-height: calc(var(--mtab-h) + var(--sab));
+          }
           .mobile-edge { display: none !important; }
-          .mobile-tabbar {
-            display: flex; align-items: center; gap: 6px; flex-shrink: 0;
-            height: calc(52px + env(safe-area-inset-bottom, 0px));
-            padding: 0 max(8px, env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) max(8px, env(safe-area-inset-left, 0px));
-            background: var(--bg1); border-top: 1px solid var(--border);
-            position: relative; z-index: 160;
+          /* the bottom bar: a full-width navigation bar, square-edged and flush with the screen
+             (the cards above it are rounded floating panels, so the two never look alike). It
+             never moves: a sheet opens on top of it, and the open tab takes the sheet's colour
+             with an accent line on top, so it reads as the tab of that sheet. */
+          .msheet-tab {
+            display: flex; align-items: center; justify-content: center;
+            position: fixed; bottom: 0; z-index: 160;
+            width: 50%;
+            height: calc(var(--mtab-h) + var(--sab));
+            padding: 0 12px var(--sab);
+            background: var(--bg0); color: var(--txt1);
+            border: 0; border-top: 1px solid var(--border2); border-radius: 0;
+            box-shadow: inset 0 3px 0 transparent;
+            font-size: var(--fs-15); font-weight: 600; cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+            transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), background-color .2s, color .2s, box-shadow .2s;
           }
-          .mtab {
-            display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px;
-            border-radius: var(--radius-md); background: var(--bg3); border: 1px solid var(--border2);
-            color: var(--txt1); font-size: var(--fs-13); font-weight: 600; cursor: pointer;
-          }
-          .mtab.on { color: var(--txt0); background: var(--bg4); border-color: var(--blu-bright); }
-          .mtab-count { font-size: var(--fs-11); color: var(--txt2); font-weight: 600; }
-          .mobile-drawer-backdrop { bottom: calc(52px + env(safe-area-inset-bottom, 0px)); }
+          .msheet-tab.parts { left: 0; }
+          .msheet-tab.inspector { right: 0; border-left: 1px solid var(--border); }
+          .msheet-label { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+          .msheet-icon { flex-shrink: 0; }
+          .msheet-count { font-size: var(--fs-12); font-weight: 600; color: var(--txt1); background: var(--bg4); border-radius: 9px; padding: 1px 7px; }
+          .msheet-chev { color: var(--txt2); transition: transform .28s; }
+          .msheet-tab:active { background: var(--bg3); }
+          .msheet-tab.on { background: var(--bg2); color: var(--txt0); box-shadow: inset 0 3px 0 var(--acc); }
+          .msheet-tab.on .msheet-icon, .msheet-tab.on .msheet-chev { color: var(--acc); }
+          .msheet-tab.on .msheet-chev { transform: rotate(180deg); }
+          .mobile-drawer-backdrop { bottom: var(--bottom-nav-height); }
           #lsb, #rsb {
             top: auto !important;
-            bottom: calc(52px + env(safe-area-inset-bottom, 0px)) !important;
+            bottom: var(--bottom-nav-height) !important;
             left: 0 !important; right: 0 !important;
             width: 100% !important;
-            height: min(72dvh, 640px) !important;
+            height: var(--sheet-h) !important;
             border: 1px solid var(--border2) !important; border-bottom: 0 !important;
             border-radius: 14px 14px 0 0 !important;
-            transform: translateY(calc(100% + 60px)) !important;
+            padding-bottom: 0;
+            z-index: 150;
+            transform: translateY(calc(100% + var(--bottom-nav-height) + 60px)) !important;
+            /* closed = hidden too: under a mobile browser's address bar the fixed sheet's bottom can
+               lie lower than the visible page, and a sheet only pushed down peeked out below the bar */
+            visibility: hidden;
+            transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s linear 0.28s !important;
           }
-          #lsb.mobile-open, #rsb.mobile-open { transform: translateY(0) !important; }
-          /* the sheet scrolls as a whole (the parts list does not get squeezed to two rows), and the
-             Parts sheet needs no empty head: its tab and the dimmed board close it */
+          /* a visible grip at the top of each sheet (stays put while the sheet scrolls) */
+          #lsb::before, #rsb::before {
+            content: ''; display: block; flex: none; position: sticky; top: 0; z-index: 5;
+            height: 18px; border-radius: 14px 14px 0 0;
+            background-image: linear-gradient(rgba(255,255,255,.28), rgba(255,255,255,.28));
+            background-size: 40px 4px; background-repeat: no-repeat; background-position: center 7px;
+            background-color: var(--bg2);
+          }
+          /* the two lower buttons of the Circuit card are quiet, half a row each */
+          #lsb .cc-actions .cc-btn.wide { flex: 1 1 calc(50% - 3px); min-width: 0; font-size: var(--fs-13); font-weight: 500; background: transparent; border-color: var(--border); color: var(--txt1); }
+          /* the pencil only on the part that is selected; the Inspector has the same action */
+          #lsb .comp-card:not(.sel) .edit-mini-btn { display: none; }
+          #lsb.mobile-open, #rsb.mobile-open { transform: translateY(0) !important; visibility: visible; transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s !important; }
+          /* the sheet scrolls as a whole (the parts list does not get squeezed to two rows); no
+             head: its tab on top and the dimmed board close it */
           #lsb .parts-section { flex: none !important; overflow: visible !important; }
-          #lsb .mobile-sheet-head { display: none !important; }
+          #lsb .mobile-sheet-head, #rsb .mobile-sheet-head { display: none !important; }
+          /* during a run the tabs step aside: the progress panel takes the bottom edge */
+          #proc-bar { bottom: 0 !important; }
+          /* one thing at a time at the top: the coach mark points at a step, the pitch strip waits */
+          body:has(.coach-mark) .intro-strip { display: none; }
+          body:has(#proc-bar.shown) .msheet-tab { transform: translateY(calc(100% + 12px)); pointer-events: none; }
         }
       `}} />
     </div>

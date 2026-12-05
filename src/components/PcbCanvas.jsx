@@ -49,8 +49,8 @@ function dockInset(svg, withPill = true) {
     return inset;
 }
 
-// Centre and zoom that fit bounds b into the viewport
-function fitView(b, viewport) {
+// Centre and zoom that fit bounds b into the viewport (snap: a one-off fit, not live following)
+function fitView(b, viewport, snap = false) {
     const bbW = (b.maxCol - b.minCol + 1) * SP;
     const bbH = (b.maxRow - b.minRow + 1) * SP;
     // phones fill more of their small screen; sideways the height is what is short
@@ -61,8 +61,9 @@ function fitView(b, viewport) {
     // clear of the Parts / Inspector edge tabs (24 px + a gap each side)
     const upright = mobile && isPortraitPhone();
     const tabRoom = mobile && !upright && viewport.width > 0 ? (viewport.width - 64) / viewport.width : 1;
-    const targetCoverageX = Math.min(upright ? 0.94 : mobile ? 0.88 : CAMERA_CONFIG.TARGET_COVERAGE, tabRoom);
-    const targetCoverageY = upright ? 0.94 : mobile ? (portrait ? 0.70 : 0.80) : CAMERA_CONFIG.TARGET_COVERAGE;
+    const desk = snap ? CAMERA_CONFIG.SNAP_COVERAGE : CAMERA_CONFIG.TARGET_COVERAGE;
+    const targetCoverageX = Math.min(upright ? 0.94 : mobile ? 0.88 : desk, tabRoom);
+    const targetCoverageY = upright ? 0.94 : mobile ? (portrait ? 0.70 : 0.80) : desk;
     if (upright && b.core) {
         // phone upright: centre the board itself (parts and wires), not the picture with the part
         // tags that stick out on one side; the extent grows to the same distance on both sides, so
@@ -627,7 +628,7 @@ export function PcbCanvas({
                 }
                 snapView = { width: viewport.width, height: viewport.height - inset };
             } else snapView = upright ? { width: viewport.width, height: viewport.height - pbHeight } : viewport;
-            if (b) ({ targetCX, targetCY, fitZoom } = fitView(b, snapView));
+            if (b) ({ targetCX, targetCY, fitZoom } = fitView(b, snapView, isSnap));
             else return;
 
             const curZ = simZoom.current;

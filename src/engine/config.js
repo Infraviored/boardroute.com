@@ -7,6 +7,9 @@ export const CAMERA_CONFIG = {
     // How much of the viewport the PCB bounding box should attempt to fill.
     // 0.6 = 60% of the screen.
     TARGET_COVERAGE: 0.6,
+    // Desktop, one-off fits (load, Fit button, end of Wire/Compact): the board fills more. Live
+    // following keeps TARGET_COVERAGE, which must stay inside the zoom thresholds below.
+    SNAP_COVERAGE: 0.85,
 
     // The maximum zoom level the 'auto-zoom-to-fit' logic will allow.
     MAX_ZOOM_FIT: 5.0,

@@ -285,8 +285,8 @@ export function segmentIntersectsRect(x1, y1, x2, y2, rx, ry, rw, rh) {
 
 // Text sizes (px at SP = 28). The board can be zoomed, the export is looked at whole (and printed
 // with one hole = 2.54 mm), so it gets a floor well above the board's smallest sizes.
-export const BOARD_TEXT = { inMin: 8, sub: 6.5, tag: 8.5, pin: 6, pinLong: 6, pinCoord: 6.5 };
-export const EXPORT_TEXT = { inMin: 9, sub: 7.5, tag: 9, pin: 7.5, pinLong: 6.5, pinCoord: 8 };
+export const BOARD_TEXT = { inMin: 8, sub: 6.5, tag: 11, pin: 6, pinLong: 6, pinCoord: 6.5 };
+export const EXPORT_TEXT = { inMin: 9, sub: 7.5, tag: 11, pin: 7.5, pinLong: 6.5, pinCoord: 8 };
 
 // title: partTitle(c); sub: the id when it says something the title doesn't, else null
 function insideLabel(c, title, sub, T) {
@@ -326,74 +326,91 @@ function insideLabel(c, title, sub, T) {
 // mirrored ones). opts.bounds = { x, y, w, h } keeps tags inside an export's frame; opts.avoid =
 // [{ x, y, w, h }] areas tags stay off (the hole-coordinate strips drawn on top of them);
 // opts.text = BOARD_TEXT | EXPORT_TEXT.
+// Do segments a-b and c-d cross (touching ends don't count)?
+function segmentsCross(a, b, c, d) {
+  const o = (p, q, r) => Math.sign((q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x));
+  return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0;
+}
+
+// Part labels: inside the part when the title fits between its pins, else a tag OUTSIDE the
+// whole board (parts and wires), on a leader line to its part, so no tag ever lies on a part, a
+// pin or a wire. Tags only change the drawing: placement and routing never see them.
+// opts: text (font sizes), wires (their holes widen the board), avoid (rects to keep clear, e.g.
+// the hole-coordinate strips), bounds (tags must stay inside), prevIndices (remembered spots).
 export function layoutPartLabels(components, opts = {}) {
   const res = {};
   const rects = components.map(c => bodyRect(c));
-  const shadows = rects.map(o => ({ x: o.x, y: o.y - SP, w: o.w, h: o.h + 2 * SP }));
-  const tags = [];
+  const tags = [], leaders = [];
   const prevIndices = opts.prevIndices;
   const T = opts.text || BOARD_TEXT;
   const HYSTERESIS_MARGIN = 2.0;
   const avoid = opts.avoid || [], B = opts.bounds;
 
-  // Labels that fit inside their part are fixed first; tags outside must stay off their text
-  // (a tag drawn across a neighbour's "100uF" made both unreadable).
   const fits = components.map(c => {
     const title = partTitle(c);
     const sub = title && title.toLowerCase() !== String(c.id).toLowerCase() ? c.id : null;
     return insideLabel(c, title, sub, T);
   });
-  const inTexts = fits.filter(Boolean).map(f => ({ x: f.cx - f.w / 2, y: f.y0, w: f.w, h: f.h }));
 
-  for (let cIdx = 0; cIdx < components.length; cIdx++) {
+  // the board: every part body and every wire hole
+  let fx0 = Infinity, fy0 = Infinity, fx1 = -Infinity, fy1 = -Infinity;
+  for (const r of rects) { fx0 = Math.min(fx0, r.x); fy0 = Math.min(fy0, r.y); fx1 = Math.max(fx1, r.x + r.w); fy1 = Math.max(fy1, r.y + r.h); }
+  for (const w of opts.wires || []) for (const pt of w.path || []) {
+    fx0 = Math.min(fx0, pt.col * SP); fy0 = Math.min(fy0, pt.row * SP);
+    fx1 = Math.max(fx1, (pt.col + 1) * SP); fy1 = Math.max(fy1, (pt.row + 1) * SP);
+  }
+
+  // parts nearest the board edge pick first: they get the spots right next to them
+  const order = components.map((c, i) => i).filter(i => !fits[i]);
+  const edgeDist = i => { const b = rects[i]; return Math.min(b.x - fx0, b.y - fy0, fx1 - b.x - b.w, fy1 - b.y - b.h); };
+  order.sort((a, b) => edgeDist(a) - edgeDist(b));
+  for (let i = 0; i < components.length; i++) if (fits[i]) res[components[i].id] = fits[i];
+
+  const gap = SP * 0.3;
+  for (const cIdx of order) {
     const c = components[cIdx];
     const title = partTitle(c);
     const sub = title && title.toLowerCase() !== String(c.id).toLowerCase() ? c.id : null;
-    const fit = fits[cIdx];
-    if (fit) { res[c.id] = fit; continue; }
-
     const fs = T.tag, text = title || c.id;
-    const w = (sub ? textWidth(`${c.id} `, fs) : 0) + textWidth(text, fs) + 6, h = fs + 5;
+    const w = (sub ? textWidth(`${c.id} `, fs) : 0) + textWidth(text, fs) + 8, h = fs + 7;
     const b = rects[cIdx], cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+    // spots just outside each side of the board, opposite the part, sliding along the side and
+    // stacking outward when taken
     const cands = [];
-    for (const g of [SP * .45, SP * 1.1]) {
-      cands.push([cx - w / 2, b.y - g - h], [cx - w / 2, b.y + b.h + g], [b.x + b.w + g, cy - h / 2], [b.x - g - w, cy - h / 2],
-        [b.x + b.w + g * .5, b.y - g - h], [b.x - g * .5 - w, b.y - g - h], [b.x + b.w + g * .5, b.y + b.h + g], [b.x - g * .5 - w, b.y + b.h + g]);
-    }
-    // Edge-aligned below/above (left edges or right edges flush): a tag much wider than a small part
-    // then runs one way instead of sticking out on both sides under the neighbours. Appended after
-    // the centred ones so the remembered candidate indices stay valid.
-    for (const g of [SP * .45, SP * 1.1]) {
-      cands.push([b.x, b.y + b.h + g], [b.x + b.w - w, b.y + b.h + g], [b.x, b.y - g - h], [b.x + b.w - w, b.y - g - h]);
+    const rowStep = h + 4;
+    for (let k = 0; k < 3; k++) {
+      for (const j of [0, -1, 1, -2, 2, -3, 3, -4, 4]) {
+        const sx = j * (w / 2 + 4), sy = j * rowStep;
+        cands.push([cx - w / 2 + sx, fy0 - gap - h - k * rowStep, k]);
+        cands.push([cx - w / 2 + sx, fy1 + gap + k * rowStep, k]);
+        cands.push([fx0 - gap - w - k * (w + 6), cy - h / 2 + sy, k]);
+        cands.push([fx1 + gap + k * (w + 6), cy - h / 2 + sy, k]);
+      }
     }
 
-    let best = null;
-    let prevCandBest = null;
+    let best = null, prevCandBest = null;
     const rememberedIdx = prevIndices ? (prevIndices instanceof Map ? prevIndices.get(c.id) : prevIndices[c.id]) : undefined;
 
-    cands.forEach(([x, y], i) => {
+    cands.forEach(([x, y, k], i) => {
       const r = { x, y, w, h };
       const tx = r.x + r.w / 2, ty = r.y + r.h / 2;
-      // the part's middle is under/over the tag: drop straight down from it
-      const ax = cx >= r.x && cx <= r.x + r.w ? cx : Math.min(Math.max(tx, b.x), b.x + b.w);
-      const ay = Math.min(Math.max(ty, b.y), b.y + b.h);
+      // leader: from the part's edge facing the tag (straight out when the tag is in line)
+      const ax = Math.min(Math.max(tx, b.x + 3), b.x + b.w - 3);
+      const ay = Math.min(Math.max(ty, b.y + 3), b.y + b.h - 3);
       const lx = Math.min(Math.max(ax, r.x), r.x + r.w), ly = Math.min(Math.max(ay, r.y), r.y + r.h);
 
-      let score = i * 0.01; // on a tie, the earlier (closer) spot
+      let score = Math.hypot(lx - ax, ly - ay) + k * 20 + i * 0.001;
       for (let oi = 0; oi < rects.length; oi++) {
-        const o = rects[oi];
-        score += overlap(r, o);
-        if (oi !== cIdx) {
-          // a tag one row above/below another part reads as that part's tag: small "shadow" penalty
-          score += 0.5 * overlap(r, shadows[oi]);
-          if (segmentIntersectsRect(ax, ay, lx, ly, o.x, o.y, o.w, o.h)) {
-            score += 500;
-          }
-        }
+        score += 50 * overlap(r, rects[oi]);
+        if (oi !== cIdx && segmentIntersectsRect(ax, ay, lx, ly, rects[oi].x, rects[oi].y, rects[oi].w, rects[oi].h)) score += 60;
       }
-      for (const t of tags) score += 2 * overlap(r, t);
-      for (const t of inTexts) score += 4 * overlap(r, t);
-      for (const a of avoid) score += 3 * overlap(r, a);
+      for (const t of tags) score += 50 * overlap(r, t);
+      for (const L of leaders) {
+        if (segmentsCross({ x: ax, y: ay }, { x: lx, y: ly }, L.a, L.b)) score += 120;
+        if (segmentIntersectsRect(L.a.x, L.a.y, L.b.x, L.b.y, r.x, r.y, r.w, r.h)) score += 120;
+      }
+      for (const t of tags) if (segmentIntersectsRect(ax, ay, lx, ly, t.x, t.y, t.w, t.h)) score += 120;
+      for (const a of avoid) score += 20 * overlap(r, a);
       if (B && (x < B.x || y < B.y || x + w > B.x + B.w || y + h > B.y + B.h)) score += 1e6;
 
       const candData = { r, score, ax, ay, lx, ly, idx: i };
@@ -402,32 +419,20 @@ export function layoutPartLabels(components, opts = {}) {
     });
 
     const chosen = (prevCandBest && prevCandBest.score <= best.score + HYSTERESIS_MARGIN) ? prevCandBest : best;
-
     if (prevIndices) {
       if (prevIndices instanceof Map) prevIndices.set(c.id, chosen.idx);
       else prevIndices[c.id] = chosen.idx;
     }
-
     tags.push(chosen.r);
-    res[c.id] = {
-      mode: 'out',
-      ...chosen.r,
-      fs,
-      ax: chosen.ax,
-      ay: chosen.ay,
-      lx: chosen.lx,
-      ly: chosen.ly,
-      main: text,
-      sub,
-      candIdx: chosen.idx
-    };
+    leaders.push({ a: { x: chosen.ax, y: chosen.ay }, b: { x: chosen.lx, y: chosen.ly } });
+    res[c.id] = { mode: 'out', ...chosen.r, fs, ax: chosen.ax, ay: chosen.ay, lx: chosen.lx, ly: chosen.ly, main: text, sub, candIdx: chosen.idx };
   }
   return res;
 }
 
 const LABEL_TEXT = `font-family="'Outfit', sans-serif" text-anchor="middle" paint-order="stroke" stroke="#0b0c0e" stroke-linecap="round" stroke-linejoin="round" style="pointer-events:none;user-select:none"`;
 
-function partLabelSVG(L, color) {
+export function partLabelSVG(L, color) {
   if (!L) return '';
   if (L.mode === 'in') {
     let s = `<text x="${L.cx}" y="${L.y0 + L.fs * .82}" fill="#fff" font-size="${L.fs}" font-weight="800" stroke-width="2.5" ${LABEL_TEXT}>${escXml(L.main)}</text>`;
@@ -441,6 +446,14 @@ function partLabelSVG(L, color) {
     + `<rect x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" rx="3" fill="#0b0c0e" fill-opacity="0.85" stroke="${color}" stroke-opacity="0.6" stroke-width="0.8"/>`
     + `<text x="${L.x + L.w / 2}" y="${L.y + L.h / 2}" dy=".35em" fill="#fff" font-size="${L.fs}" font-weight="700" stroke-width="0" ${LABEL_TEXT}>${sub}${escXml(L.main)}</text>`
     + `</g>`;
+}
+
+// The outside tags of all parts, for a layer drawn above every part (renderCompSVG with tagsApart)
+export function partTagsSVG(components, labels, opts = {}) {
+  return components.map(c => {
+    const L = labels[c.id];
+    return L?.mode === 'out' ? partLabelSVG(L, opts.mono ? '#8a8a8a' : boostColor(compColor(c))) : '';
+  }).join('');
 }
 
 // Path of the 'faces out' arrow for side e (0 top, 1 right, 2 bottom, 3 left) of the box
@@ -563,7 +576,9 @@ export function renderCompSVG(c, isSelected = false, activePin = null, photo = n
 
   // 3. Part label: what the part is (value, else name) large, its id small; outside on a
   // leader line when it doesn't fit between the pins (see layoutPartLabels).
-  labelsOut += partLabelSVG(label || layoutPartLabels([c], { text: T })[c.id], mainColor);
+  const L = label || layoutPartLabels([c], { text: T })[c.id];
+  // outside tags can go to their own layer above every part (opts.tagsApart, see partTagsSVG)
+  if (!(opts.tagsApart && L?.mode === 'out')) labelsOut += partLabelSVG(L, mainColor);
 
   out += `</g>`;
 
@@ -884,7 +899,7 @@ export function generatePrunedSVG({ components, wires, side = 'top', padding = 3
   })) : wires;
 
   // Compute part labels on unshifted display components, then grow bounds so all outside tags fit
-  const unshiftedLabels = layoutPartLabels(displayComps, { text: EXPORT_TEXT });
+  const unshiftedLabels = layoutPartLabels(displayComps, { text: EXPORT_TEXT, wires: displayWires });
   const tags = Object.values(unshiftedLabels).filter(L => L?.mode === 'out');
   tags.forEach(L => {
     minC = Math.min(minC, L.x / SP);
@@ -978,10 +993,12 @@ export function generatePrunedSVG({ components, wires, side = 'top', padding = 3
     ox: c.ox - minC,
     oy: c.oy - minR,
     pins: c.pins.map(p => ({ ...p, col: p.col - minC, row: p.row - minR }))
-  }, 'split', null, photos?.[c.id] || null, partLabels[c.id], { photoOpacity: 0.55, mirrorPhoto: isBottom, text: EXPORT_TEXT, mono, mark: false }));
+  }, 'split', null, photos?.[c.id] || null, partLabels[c.id], { photoOpacity: 0.55, mirrorPhoto: isBottom, text: EXPORT_TEXT, mono, mark: false, tagsApart: true }));
   const bases = rendered.map(r => r.base).join(''), compLabels = rendered.map(r => r.labels).join('');
-  // top: wires -> parts -> jumpers (component side); bottom: parts -> wires -> part labels on top
-  const content = isBottom ? bases + wiresContent + jumpersContent + compLabels : wiresContent + bases + compLabels + jumpersContent;
+  const partTags = partTagsSVG(displayComps, partLabels, { mono });
+  // top: wires -> parts -> jumpers (component side); bottom: parts -> wires -> part labels on top;
+  // the outside tags always last, above everything
+  const content = (isBottom ? bases + wiresContent + jumpersContent + compLabels : wiresContent + bases + compLabels + jumpersContent) + partTags;
 
   const coords = generateCoordinatesSVG({ frame, view: bv, components, side, mCenter, offC: minC, offR: minR, allEdges: true, outset, pinFont: EXPORT_TEXT.pinCoord });
   inner += `${coords.board}<g>${content}</g>${coords.labels}${legend}`;

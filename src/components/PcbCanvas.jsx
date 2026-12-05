@@ -6,6 +6,7 @@ import {
     generateRatsnestSVG,
     renderCompSVG,
     layoutPartLabels,
+    partTagsSVG,
     generateBoundingBoxSVG,
     layoutBounds,
     computeBoardFrame,
@@ -470,7 +471,7 @@ export function PcbCanvas({
         // Part name tags outside their parts belong to the picture too (else Fit cuts them off).
         // Laid out on the drawn (possibly mirrored) parts; the layout's own extent is the same
         // both ways round, as the mirror axis is its centre.
-        const tags = layoutPartLabels(view.components);
+        const tags = layoutPartLabels(view.components, { wires: view.wires });
         for (const id in tags) {
             const L = tags[id];
             if (L.mode !== 'out') continue;
@@ -790,15 +791,17 @@ export function PcbCanvas({
     }, [boardFrame, boardView, side, coordScale, solder, mCenter]);
     const partLabels = useMemo(() => {
         void labelKey;
-        return layoutPartLabels(view.components, { prevIndices: prevLabelIndices.current, avoid: labelAvoid });
-    }, [labelKey, view.components, labelAvoid]);
+        return layoutPartLabels(view.components, { prevIndices: prevLabelIndices.current, avoid: labelAvoid, wires: view.wires });
+    }, [labelKey, view.components, view.wires, labelAvoid]);
 
     const compsSplit = useMemo(() => {
         void tick;
-        if (!solder)return { base: components.map(c => renderCompSVG(c, c.id === selectedId, activePin, partImages?.[c.id], partLabels[c.id], { activeNets })).join(''), labels: '' };
+        // the outside tags in a layer of their own above every part: a neighbour drawn later covered them
+        const tags = partTagsSVG(view.components, partLabels);
+        if (!solder) return { base: components.map(c => renderCompSVG(c, c.id === selectedId, activePin, partImages?.[c.id], partLabels[c.id], { activeNets, tagsApart: true })).join(''), labels: '', tags };
         // solder side: part outlines under the copper, labels on top
-        const parts = view.components.map(c => renderCompSVG(c, 'split', null, null, partLabels[c.id], { activeNets }));
-        return { base: parts.map(r => r.base).join(''), labels: parts.map(r => r.labels).join('') };
+        const parts = view.components.map(c => renderCompSVG(c, 'split', null, null, partLabels[c.id], { activeNets, tagsApart: true }));
+        return { base: parts.map(r => r.base).join(''), labels: parts.map(r => r.labels).join(''), tags };
     }, [solder, view.components, components, selectedId, activePin, tick, partImages, partLabels, activeNets]);
     const conflictsSvg = useMemo(() => {
         if (!conflicts || solder) return '';
@@ -874,6 +877,7 @@ export function PcbCanvas({
                             <g dangerouslySetInnerHTML={{ __html: compsSplit.base }} />
                             {conflictsSvg && <g className="conflicts-layer" dangerouslySetInnerHTML={{ __html: conflictsSvg }} />}
                         </>}
+                        <g dangerouslySetInnerHTML={{ __html: compsSplit.tags }} />
                         <g dangerouslySetInnerHTML={{ __html: boundingBoxSvg }} />
                         {coordsSvg.labels && <g dangerouslySetInnerHTML={{ __html: coordsSvg.labels }} />}
 

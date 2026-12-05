@@ -5,7 +5,7 @@ import {
     generateWiresSVG,
     generateRatsnestSVG,
     renderCompSVG,
-    layoutPartLabels,
+    layoutPartLabels, activeNetPinsSVG,
     partTagsSVG,
     generateBoundingBoxSVG,
     layoutBounds,
@@ -763,7 +763,14 @@ export function PcbCanvas({
         return { x0: b.minC * SP - 3, y0: b.minR * SP - 3, x1: b.maxC * SP + 3, y1: b.maxR * SP + 3 };
     }, [boardFrame, solder, mCenter, view, tick]);
     useLayoutEffect(() => { boundsRef.current = bounds; footprintRef.current = footprint; paintCamera(); });
-    const wiresSvg = useMemo(() => { void tick; return generateWiresSVG(view.wires, activeNets, { solderSide: solder }); }, [view, activeNets, solder, tick]);
+    // component side: the glowing nets lie above the part bodies (a body's shade dulled them), their
+    // pins again on top; on the solder side all copper is above the outlines anyway
+    const wiresSvg = useMemo(() => { void tick; return generateWiresSVG(view.wires, activeNets, { solderSide: solder, layer: solder ? undefined : 'rest' }); }, [view, activeNets, solder, tick]);
+    const activeWiresSvg = useMemo(() => {
+        void tick;
+        if (solder || !activeNets?.length) return '';
+        return generateWiresSVG(view.wires, activeNets, { layer: 'active' }) + activeNetPinsSVG(components, activeNets, activePin);
+    }, [view, components, activeNets, solder, tick, activePin]);
     const ratsnestSvg = useMemo(() => { void tick; return solder ? '' : generateRatsnestSVG(components, wires); }, [solder, components, wires, tick]);
     const labelKey = useMemo(() => {
         void tick;
@@ -875,6 +882,7 @@ export function PcbCanvas({
                             <g dangerouslySetInnerHTML={{ __html: wiresSvg }} />
                             <g dangerouslySetInnerHTML={{ __html: ratsnestSvg }} />
                             <g dangerouslySetInnerHTML={{ __html: compsSplit.base }} />
+                            {activeWiresSvg && <g dangerouslySetInnerHTML={{ __html: activeWiresSvg }} />}
                             {conflictsSvg && <g className="conflicts-layer" dangerouslySetInnerHTML={{ __html: conflictsSvg }} />}
                         </>}
                         <g dangerouslySetInnerHTML={{ __html: compsSplit.tags }} />

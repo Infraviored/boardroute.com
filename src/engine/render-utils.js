@@ -21,9 +21,38 @@ const getGoldenHue = (hash) => {
   return Math.floor(h * 360);
 };
 
+// Preview knob for choosing a wire palette: /?pal=1..3 (0 = today's colours).
+const PAL = (() => { try { return +new URLSearchParams(location.search).get('pal') || 0 } catch { return 0 } })();
+const POWER = /^(VCC|VDD|VIN|VBUS|VBAT|V\+|\+?\d+V\d*|\+?3V3|5V|12V|VCC_BAR)$/;
+const GROUND = /^(GND|0V|VSS|AGND|DGND|GND\d*)$/;
+// Each net keeps the slot it got first; a new net takes its hashed slot or the next free one.
+const slotOf = new Map();
+function slotFor(n, size) {
+  if (slotOf.has(n)) return slotOf.get(n);
+  const used = new Set(slotOf.values());
+  let s = hashString(n) % size;
+  for (let i = 0; i < size && used.has(s); i++) s = (s + 1) % size;
+  slotOf.set(n, s);
+  return s;
+}
+const PALETTES = {
+  // 1: calmer, same hashed hues
+  1: { power: '#e57373', ground: '#64b5f6', other: n => `hsl(${getGoldenHue(hashString(n))}, 55%, 64%)` },
+  // 2: classic hook-up wire colours (ground grey, it would vanish as black)
+  2: { power: '#e53935', ground: '#9e9e9e', list: ['#fdd835', '#43a047', '#1e88e5', '#fb8c00', '#8e24aa', '#eeeeee', '#8d6e63', '#ec407a', '#00acc1', '#c0ca33'] },
+  // 3: twelve hand-picked colours that stay apart on the dark board
+  3: { power: '#ff5a5f', ground: '#4ea8ff', list: ['#ffc53d', '#3ddc84', '#c38bff', '#ff8a3d', '#2fd8d8', '#ff6fb5', '#b8e04a', '#f2f2f2', '#9aa7ff', '#e0a96d', '#ff4fe0', '#ffe08a'] },
+};
+
 export function netColor(n) {
   if (!n) return '#666';
   const uname = n.toUpperCase();
+  const P = PALETTES[PAL];
+  if (P) {
+    if (POWER.test(uname)) return P.power;
+    if (GROUND.test(uname)) return P.ground;
+    return P.list ? P.list[slotFor(uname, P.list.length)] : P.other(n);
+  }
   if (NET_PAL[uname]) return NET_PAL[uname];
 
   const h = getGoldenHue(hashString(n));

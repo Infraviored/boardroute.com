@@ -540,8 +540,8 @@ export function SidebarRight({
         }
         .net-row.sel {
            background: var(--ui-neutral-hover);
-           border-color: var(--border2);
-           box-shadow: inset 0 0 0 1px var(--border2);
+           border-color: var(--net-color);
+           box-shadow: 0 0 0 1px var(--net-color), 0 0 12px color-mix(in srgb, var(--net-color), transparent 60%);
         }
         .net-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
         .net-members { font-size: var(--fs-11); color: var(--txt2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

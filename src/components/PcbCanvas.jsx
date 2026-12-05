@@ -977,8 +977,6 @@ export function PcbCanvas({
                 .cbtn.side-btn.on { color: var(--org); border-color: rgba(210,153,34,.6); }
                 .side-badge { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 10; padding: 6px 14px; border-radius: var(--radius-full); background: rgba(13,17,23,.85); border: 1px solid rgba(210,153,34,.5); color: var(--org); font-size: var(--fs-xs); font-weight: 600; white-space: nowrap; pointer-events: none; max-width: calc(100% - 24px); overflow: hidden; text-overflow: ellipsis; }
                 .canvas-container .conflict-cell { animation: none; }
-                .canvas-container .component-selected .pcb-comp-rim { filter: none; animation: none; }
-                .canvas-container .wire-active, .canvas-container .active-pin { filter: none; }
                 .cbtn { 
                   width: 38px; 
                   height: 38px; 

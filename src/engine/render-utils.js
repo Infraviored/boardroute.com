@@ -520,7 +520,6 @@ function resistorBodySVG(c, rings) {
 // opts.mirrorPhoto: the solder-side view (the part's box is mirrored, the photo with it);
 // opts.text: BOARD_TEXT (default) or EXPORT_TEXT;
 // opts.mark === false: no stand-in marking (the export/print)
-export const SELECT_COLOR = '#d08a3e'; // = --acc
 export const STANDIN_COLOR = '#d29922'; // = --org
 export function renderCompSVG(c, isSelected = false, activePin = null, photo = null, label = null, opts = {}) {
   const T = opts.text || BOARD_TEXT;
@@ -539,7 +538,7 @@ export function renderCompSVG(c, isSelected = false, activePin = null, photo = n
   let out = `<g class="pcb-comp ${isSelected === true ? 'component-selected' : ''}" data-id="${escXml(c.id)}" style="--comp-color: ${mainColor}; --anim-delay: ${animDelay}; --anim-dur: ${animDur}; opacity: ${isGhost ? ghostOp : 1}">`;
 
   // 1. Draw Component Base (balanced shine-through, solid rim)
-  const sw = isSelected === true ? 2 : 1.9; // selected: a plain 2px copper outline, no glow
+  const sw = isSelected === true ? 3.1 : 1.9; // selected: thicker rim in the part's colour, glowing (index.css)
   const rimOp = isSelected ? 1.0 : 0.8;
   const tintOp = isSelected ? 0.2 : 0.08;
 
@@ -551,7 +550,7 @@ export function renderCompSVG(c, isSelected = false, activePin = null, photo = n
   const pic = photo ? photoSVG(c, photo) : '';
   if (pic) out += `<g opacity="${opts.photoOpacity ?? 0.3}"${opts.mirrorPhoto ? ` transform="translate(${(2 * c.ox + c.w) * SP} 0) scale(-1 1)"` : ''}>${pic}</g>`;
   // Rim: Drawn with fill="none" to ensure uniform wire visibility through the stroke
-  out += `<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="4" fill="none" class="pcb-comp-rim" stroke="${isSelected === true && !mono ? SELECT_COLOR : mainColor}" stroke-width="${sw}" stroke-opacity="${rimOp}"/>`;
+  out += `<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="4" fill="none" class="pcb-comp-rim" stroke="${mainColor}" stroke-width="${sw}" stroke-opacity="${rimOp}"/>`;
   // subtle tint overlay (entire area)
   if (!pic && !mono) out += `<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="4" fill="${mainColor}" opacity="${tintOp}" style="pointer-events:none"/>`;
   // a resistor shows its colour code: the body between its two pins with the rings on it

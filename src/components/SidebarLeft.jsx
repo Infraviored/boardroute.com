@@ -647,8 +647,8 @@ export function SidebarLeft({
         }
         .comp-card.sel {
            background: var(--bg4);
-           border-color: var(--border2);
-           box-shadow: inset 0 0 0 1px var(--border2);
+           border-color: var(--comp-color);
+           box-shadow: 0 0 0 1px var(--comp-color), 0 0 15px color-mix(in srgb, var(--comp-color), transparent 60%);
         }
         .comp-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--comp-color); flex-shrink: 0; margin-right: -2px; }
         .comp-id-tag {

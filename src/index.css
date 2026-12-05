@@ -585,7 +585,7 @@ kbd {
   filter: drop-shadow(0 0 2px var(--wire-color));
 }
 .active-pin {
-  filter: drop-shadow(0 0 5px var(--active-color)) drop-shadow(0 0 10px var(--active-color));
+  filter: drop-shadow(0 0 2px var(--active-color));
 }
 
 /* fast tooltips (components/FastTooltips.jsx) */

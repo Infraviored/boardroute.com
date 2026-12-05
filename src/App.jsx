@@ -1028,15 +1028,17 @@ const [board, setBoard] = useState(() => {
   const selectedComp = useMemo(() => board.components.find(c => c.id === selectedId), [board.components, selectedId]);
   const activeNets = useMemo(() => {
     const list = new Set(); if (hoveredNet) list.add(hoveredNet); if (selectedNet) list.add(selectedNet);
-    // drawing from a pin: only that pin's net glows; the part's other nets stay as they are (keepNets)
-    if (activePin) { if (activePin.pin?.net) list.add(activePin.pin.net); }
-    else if (selectedComp) selectedComp.pins.forEach(p => { if (p.net) list.add(p.net); });
+    // only a selected/hovered net or the net being drawn from a pin glows; a selected part's
+    // own nets stay exactly as they are (keepNets), everything else dims
+    if (activePin?.pin?.net) list.add(activePin.pin.net);
     return Array.from(list);
-  }, [hoveredNet, selectedNet, selectedComp, activePin]);
+  }, [hoveredNet, selectedNet, activePin]);
   const keepNets = useMemo(() => {
-    const c = activePin && board.components.find(x => x.id === activePin.compId);
+    const c = activePin ? board.components.find(x => x.id === activePin.compId) : selectedComp;
     return c ? c.pins.map(p => p.net).filter(Boolean) : [];
-  }, [activePin, board.components]);
+  }, [activePin, board.components, selectedComp]);
+  // nets marked in the Connections list: the glowing ones and the selected part's
+  const markedNets = useMemo(() => [...new Set([...activeNets, ...keepNets])], [activeNets, keepNets]);
 
   return (
     <div className="app-main" style={{ '--lsb-width': `${lsbWidth}px`, '--rsb-width': `${rsbWidth}px` }}>
@@ -1153,7 +1155,7 @@ const [board, setBoard] = useState(() => {
           onRotateComp={status.isProcessing ? null : handleRotateComp} onEditComp={handleEditComp} onDeleteComp={requestDelete} canRotate={viewSide === 'top'}
           hoveredNet={hoveredNet} setHoveredNet={setHoveredNet}
           selectedNet={selectedNet} setSelectedNet={setSelectedNet}
-          activeNets={activeNets}
+          activeNets={markedNets}
           mobileOpen={mobileDrawer === 'inspector'}
           onCloseDrawer={() => setMobileDrawer(null)}
           boardView={boardView} setBoardView={setBoardView}

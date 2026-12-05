@@ -777,9 +777,8 @@ export function PcbCanvas({
     const activeWiresSvg = useMemo(() => {
         void tick;
         if (solder || !activeNets?.length) return '';
-        const noGlow = [selectedId, activePin?.compId].filter(Boolean);
-        return generateWiresSVG(view.wires, activeNets, { layer: 'active', noGlow, components }) + activeNetPinsSVG(components, activeNets, activePin);
-    }, [view, components, activeNets, solder, tick, activePin, selectedId]);
+        return generateWiresSVG(view.wires, activeNets, { layer: 'active' }) + activeNetPinsSVG(components, activeNets, activePin);
+    }, [view, components, activeNets, solder, tick, activePin]);
     const ratsnestSvg = useMemo(() => { void tick; return solder ? '' : generateRatsnestSVG(components, wires); }, [solder, components, wires, tick]);
     const labelKey = useMemo(() => {
         void tick;
@@ -898,14 +897,7 @@ export function PcbCanvas({
                             <Layer html={ratsnestSvg} />
                             <Layer html={compsSplit.pads} />
                             {activeWiresSvg && <Layer html={activeWiresSvg} />}
-                            <Layer html={compsSplit.labels} />
-                            {conflictsSvg && <Layer className="conflicts-layer" html={conflictsSvg} />}
-                        </>}
-                        <Layer html={compsSplit.tags} />
-                        <Layer html={boundingBoxSvg} />
-                        {coordsSvg.labels && <Layer html={coordsSvg.labels} />}
-
-                        {activePin && (
+                            {activePin && (
                             <g className="routing-preview-layer">
                                 {(() => {
                                     const segments = [];
@@ -953,6 +945,13 @@ export function PcbCanvas({
                                 })()}
                             </g>
                         )}
+                            <Layer html={compsSplit.labels} />
+                            {conflictsSvg && <Layer className="conflicts-layer" html={conflictsSvg} />}
+                        </>}
+                        <Layer html={compsSplit.tags} />
+                        <Layer html={boundingBoxSvg} />
+                        {coordsSvg.labels && <Layer html={coordsSvg.labels} />}
+
                     </g>
                 </g>
             </svg>

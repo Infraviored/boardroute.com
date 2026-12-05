@@ -115,6 +115,9 @@ export function generateWiresSVG(wires, activeNets = [], opts = {}) {
   let out = '';
   let casings = '';
   let jumpers = '';
+  let glows = '';
+  // opts.noGlow: ids of parts inside whose body a glowing wire shows no glow
+  const noGlow = opts.noGlow?.length && opts.components ? opts.components.filter(c => opts.noGlow.includes(c.id)).map(bodyRect) : null;
   wires.forEach(w => {
     const isActive = activeNets.includes(w.net);
     // opts.layer: 'active' = only the glowing nets (drawn above the part bodies), 'rest' = the others
@@ -137,10 +140,20 @@ export function generateWiresSVG(wires, activeNets = [], opts = {}) {
     const color = netColor(w.net);
     // a glowing (selected) wire has no casing: the glow replaces the shadow
     if (!isActive) casings += `<polyline points="${pts}"${op} fill="none" stroke="#0b0c0e" stroke-opacity="0.8" stroke-width="${WT.wire + WT.casing}" stroke-linecap="round" stroke-linejoin="round"/>`;
-    out += `<polyline points="${pts}"${op} fill="none" class="${isActive ? 'wire-active' : ''}" stroke="${color}" stroke-width="${isActive ? WT.wireAct : WT.wire}" stroke-linecap="round" stroke-linejoin="round" style="${isActive ? `--wire-color: ${color}` : ''}"/>`;
+    const line = (cls, style) => `<polyline points="${pts}"${op} fill="none"${cls} stroke="${color}" stroke-width="${isActive ? WT.wireAct : WT.wire}" stroke-linecap="round" stroke-linejoin="round"${style}/>`;
+    if (isActive && noGlow) {
+      // the glow only outside the active parts' bodies (masked), the line itself everywhere
+      glows += line(' class="wire-active"', ` style="--wire-color: ${color}"`);
+      out += line('', '');
+    } else out += line(isActive ? ' class="wire-active"' : '', isActive ? ` style="--wire-color: ${color}"` : '');
   });
+  if (glows) {
+    const id = 'wire-glow-mask';
+    const holes = noGlow.map(r => `<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="4" fill="#000"/>`).join('');
+    glows = `<mask id="${id}" maskUnits="userSpaceOnUse" x="-1e6" y="-1e6" width="2e6" height="2e6"><rect x="-1e6" y="-1e6" width="2e6" height="2e6" fill="#fff"/>${holes}</mask><g mask="url(#${id})">${glows}</g>`;
+  }
   // Jumpers sit on the component side, above the copper
-  return casings + out + jumpers;
+  return casings + glows + out + jumpers;
 }
 
 
@@ -628,10 +641,12 @@ export function renderCompSVG(c, isSelected = false, activePin = null, photo = n
       + `<circle cx="${bx + bw}" cy="${by}" r="8" fill="${STANDIN_COLOR}" stroke="#000" stroke-width="1" style="pointer-events:none"/>`
       + `<text x="${bx + bw}" y="${by}" dy=".35em" text-anchor="middle" fill="#000" font-family="'Outfit', sans-serif" font-weight="900" font-size="11" style="pointer-events:none;user-select:none">?</text>`;
   }
-  // 2. Draw Pins
+  // 2. Draw Pins (opts.padsApart: in their own layer, above the wires that run over the bodies)
+  let padsOut = '';
   c.pins.forEach((p, idx) => {
     const r = pinSVG(c, p, idx, activePin, mono, T, opts.activeNets, opts.keepNets);
-    out += r.pad; labelsOut += r.label;
+    if (opts.padsApart) padsOut += r.pad; else out += r.pad;
+    labelsOut += r.label;
   });
 
   // 3. Part label: what the part is (value, else name) large, its id small; outside on a
@@ -644,7 +659,7 @@ export function renderCompSVG(c, isSelected = false, activePin = null, photo = n
 
   // Return either as a combined string (default old behavior) or an object if requested
   if (isSelected === 'split' || opts.split) {
-    return { base: `<g>${out}</g>`, labels: `<g>${labelsOut}</g>` };
+    return { base: `<g>${out}</g>`, pads: padsOut ? `<g style="opacity: ${isGhost ? ghostOp : 1}">${padsOut}</g>` : '', labels: `<g>${labelsOut}</g>` };
   }
 
   return `<g>${out}${labelsOut}</g>`;

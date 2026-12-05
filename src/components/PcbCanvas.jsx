@@ -18,6 +18,13 @@ import {
     netColor
 } from "../engine/render-utils.js";
 import { CAMERA_CONFIG } from "../engine/config.js";
+
+// One SVG layer from a markup string. Memoised: React 19 rewrites dangerouslySetInnerHTML on every
+// render even when the string is the same, which replaced every part on each mouse move while
+// drawing a wire (the selection flicker restarted each time).
+const Layer = React.memo(function Layer({ html, className }) {
+    return <g className={className} dangerouslySetInnerHTML={{ __html: html }} />;
+});
 import {
     Plus,
     Minus,
@@ -770,8 +777,9 @@ export function PcbCanvas({
     const activeWiresSvg = useMemo(() => {
         void tick;
         if (solder || !activeNets?.length) return '';
-        return generateWiresSVG(view.wires, activeNets, { layer: 'active' }) + activeNetPinsSVG(components, activeNets, activePin);
-    }, [view, components, activeNets, solder, tick, activePin]);
+        const noGlow = [selectedId, activePin?.compId].filter(Boolean);
+        return generateWiresSVG(view.wires, activeNets, { layer: 'active', noGlow, components }) + activeNetPinsSVG(components, activeNets, activePin);
+    }, [view, components, activeNets, solder, tick, activePin, selectedId]);
     const ratsnestSvg = useMemo(() => { void tick; return solder ? '' : generateRatsnestSVG(components, wires); }, [solder, components, wires, tick]);
     const labelKey = useMemo(() => {
         void tick;
@@ -808,8 +816,8 @@ export function PcbCanvas({
         const tags = partTagsSVG(view.components, partLabels);
         if (!solder) {
             // labels apart, so a glowing net (drawn above the bodies) runs under them
-            const parts = components.map(c => renderCompSVG(c, c.id === selectedId, activePin, partImages?.[c.id], partLabels[c.id], { activeNets, keepNets, tagsApart: true, split: true }));
-            return { base: parts.map(r => r.base).join(''), labels: parts.map(r => r.labels).join(''), tags };
+            const parts = components.map(c => renderCompSVG(c, c.id === selectedId, activePin, partImages?.[c.id], partLabels[c.id], { activeNets, keepNets, tagsApart: true, split: true, padsApart: true }));
+            return { base: parts.map(r => r.base).join(''), pads: parts.map(r => r.pads).join(''), labels: parts.map(r => r.labels).join(''), tags };
         }
         // solder side: part outlines under the copper, labels on top
         const parts = view.components.map(c => renderCompSVG(c, 'split', null, null, partLabels[c.id], { activeNets, tagsApart: true }));
@@ -878,22 +886,24 @@ export function PcbCanvas({
             <svg ref={svgRef} width="100%" height="100%" style={{ display: 'block', position: 'relative', textRendering: 'geometricPrecision' }}>
                 <g ref={gRef}>
                     <g id="main-content">
-                        {coordsSvg.board && <g dangerouslySetInnerHTML={{ __html: coordsSvg.board }} />}
+                        {coordsSvg.board && <Layer html={coordsSvg.board} />}
                         {solder ? <>
-                            <g dangerouslySetInnerHTML={{ __html: compsSplit.base }} />
-                            <g dangerouslySetInnerHTML={{ __html: wiresSvg }} />
-                            <g dangerouslySetInnerHTML={{ __html: compsSplit.labels }} />
+                            <Layer html={compsSplit.base} />
+                            <Layer html={wiresSvg} />
+                            <Layer html={compsSplit.labels} />
                         </> : <>
-                            <g dangerouslySetInnerHTML={{ __html: wiresSvg }} />
-                            <g dangerouslySetInnerHTML={{ __html: ratsnestSvg }} />
-                            <g dangerouslySetInnerHTML={{ __html: compsSplit.base }} />
-                            {activeWiresSvg && <g dangerouslySetInnerHTML={{ __html: activeWiresSvg }} />}
-                            <g dangerouslySetInnerHTML={{ __html: compsSplit.labels }} />
-                            {conflictsSvg && <g className="conflicts-layer" dangerouslySetInnerHTML={{ __html: conflictsSvg }} />}
+                            {/* part bodies, then every wire over them, then the pins, the glowing nets, the labels */}
+                            <Layer html={compsSplit.base} />
+                            <Layer html={wiresSvg} />
+                            <Layer html={ratsnestSvg} />
+                            <Layer html={compsSplit.pads} />
+                            {activeWiresSvg && <Layer html={activeWiresSvg} />}
+                            <Layer html={compsSplit.labels} />
+                            {conflictsSvg && <Layer className="conflicts-layer" html={conflictsSvg} />}
                         </>}
-                        <g dangerouslySetInnerHTML={{ __html: compsSplit.tags }} />
-                        <g dangerouslySetInnerHTML={{ __html: boundingBoxSvg }} />
-                        {coordsSvg.labels && <g dangerouslySetInnerHTML={{ __html: coordsSvg.labels }} />}
+                        <Layer html={compsSplit.tags} />
+                        <Layer html={boundingBoxSvg} />
+                        {coordsSvg.labels && <Layer html={coordsSvg.labels} />}
 
                         {activePin && (
                             <g className="routing-preview-layer">

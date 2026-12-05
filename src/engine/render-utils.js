@@ -394,15 +394,18 @@ export function layoutPartLabels(components, opts = {}) {
     cands.forEach(([x, y, k], i) => {
       const r = { x, y, w, h };
       const tx = r.x + r.w / 2, ty = r.y + r.h / 2;
-      // leader: from the part's edge facing the tag (straight out when the tag is in line)
-      const ax = Math.min(Math.max(tx, b.x + 3), b.x + b.w - 3);
-      const ay = Math.min(Math.max(ty, b.y + 3), b.y + b.h - 3);
+      // leader: from a point ON the part's frame, on the side facing the tag (straight out when
+      // the tag is in line), kept off the round corners
+      const above = ty < b.y, below = ty > b.y + b.h;
+      const ax = above || below ? Math.min(Math.max(tx, b.x + 5), b.x + b.w - 5) : (tx < cx ? b.x : b.x + b.w);
+      const ay = above ? b.y : below ? b.y + b.h : Math.min(Math.max(ty, b.y + 5), b.y + b.h - 5);
       const lx = Math.min(Math.max(ax, r.x), r.x + r.w), ly = Math.min(Math.max(ay, r.y), r.y + r.h);
 
       let score = Math.hypot(lx - ax, ly - ay) + k * 20 + i * 0.001;
       for (let oi = 0; oi < rects.length; oi++) {
         score += 50 * overlap(r, rects[oi]);
-        if (oi !== cIdx && segmentIntersectsRect(ax, ay, lx, ly, rects[oi].x, rects[oi].y, rects[oi].w, rects[oi].h)) score += 60;
+        // a leader across another part: allowed (inner parts have no other way), but costs a detour
+        if (oi !== cIdx && segmentIntersectsRect(ax, ay, lx, ly, rects[oi].x, rects[oi].y, rects[oi].w, rects[oi].h)) score += 120;
       }
       for (const t of tags) score += 50 * overlap(r, t);
       for (const L of leaders) {
@@ -441,8 +444,10 @@ export function partLabelSVG(L, color) {
   }
   const sub = L.sub ? `<tspan fill="${color}">${escXml(L.sub)}</tspan> ` : '';
   return `<g style="pointer-events:none">`
-    + `<line x1="${L.ax}" y1="${L.ay}" x2="${L.lx}" y2="${L.ly}" stroke="${color}" stroke-width="1" stroke-opacity="0.8"/>`
-    + `<circle cx="${L.ax}" cy="${L.ay}" r="1.6" fill="${color}"/>`
+    // a dark casing under the leader keeps it visible over a wire of the same colour
+    + `<line x1="${L.ax}" y1="${L.ay}" x2="${L.lx}" y2="${L.ly}" stroke="#0b0c0e" stroke-width="4" stroke-linecap="round" stroke-opacity="0.85"/>`
+    + `<line x1="${L.ax}" y1="${L.ay}" x2="${L.lx}" y2="${L.ly}" stroke="${color}" stroke-width="1.6" stroke-linecap="round"/>`
+    + `<circle cx="${L.ax}" cy="${L.ay}" r="2.6" fill="${color}" stroke="#0b0c0e" stroke-width="1.2"/>`
     + `<rect x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" rx="3" fill="#0b0c0e" fill-opacity="0.85" stroke="${color}" stroke-opacity="0.6" stroke-width="0.8"/>`
     + `<text x="${L.x + L.w / 2}" y="${L.y + L.h / 2}" dy=".35em" fill="#fff" font-size="${L.fs}" font-weight="700" stroke-width="0" ${LABEL_TEXT}>${sub}${escXml(L.main)}</text>`
     + `</g>`;

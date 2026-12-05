@@ -104,7 +104,8 @@ export function generateWiresSVG(wires, activeNets = [], opts = {}) {
     if (!w.path) return;
     const pts = w.path.map(pt => `${cellPx(pt.col)},${cellPx(pt.row)}`).join(' ');
     const color = netColor(w.net);
-    casings += `<polyline points="${pts}"${op} fill="none" stroke="#0b0c0e" stroke-opacity="0.8" stroke-width="${(isActive ? WT.wireAct : WT.wire) + WT.casing}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    // a glowing (selected) wire has no casing: the glow replaces the shadow
+    if (!isActive) casings += `<polyline points="${pts}"${op} fill="none" stroke="#0b0c0e" stroke-opacity="0.8" stroke-width="${WT.wire + WT.casing}" stroke-linecap="round" stroke-linejoin="round"/>`;
     out += `<polyline points="${pts}"${op} fill="none" class="${isActive ? 'wire-active' : ''}" stroke="${color}" stroke-width="${isActive ? WT.wireAct : WT.wire}" stroke-linecap="round" stroke-linejoin="round" style="${isActive ? `--wire-color: ${color}` : ''}"/>`;
   });
   // Jumpers sit on the component side, above the copper

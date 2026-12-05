@@ -1034,9 +1034,10 @@ const [board, setBoard] = useState(() => {
     return Array.from(list);
   }, [hoveredNet, selectedNet, activePin]);
   const keepNets = useMemo(() => {
-    const c = activePin ? board.components.find(x => x.id === activePin.compId) : selectedComp;
-    return c ? c.pins.map(p => p.net).filter(Boolean) : [];
-  }, [activePin, board.components, selectedComp]);
+    // drawing from a pin: everything but that net recedes, the part's own nets too
+    if (activePin) return [];
+    return selectedComp ? selectedComp.pins.map(p => p.net).filter(Boolean) : [];
+  }, [activePin, selectedComp]);
   // nets marked in the Connections list: the glowing ones and the selected part's
   const markedNets = useMemo(() => [...new Set([...activeNets, ...keepNets])], [activeNets, keepNets]);
 

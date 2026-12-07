@@ -95,6 +95,11 @@ function fitView(b, viewport, snap = false) {
 
 // Coordinate text grows when zoomed out so it stays readable; quantised so zooming doesn't
 // regenerate the layer on every frame.
+// one step of a critically damped spring (exact for any dt): error e and velocity v towards 0
+const critStep = (e0, v0, w, dt) => {
+    const c = v0 + w * e0, d = Math.exp(-w * dt);
+    return [(e0 + c * dt) * d, (v0 - w * c * dt) * d];
+};
 const coordScaleFor = (z) => Math.min(3, Math.max(1, Math.round(4 / (z || 1)) / 4));
 
 export function PcbCanvas({
@@ -592,6 +597,7 @@ export function PcbCanvas({
     }, [workflowStep, snapCounter, isInitialProcessing, isProcessing, isAutoTracking, draggingId, bounds, viewportSize, startSnap, trackingMode]);
 
     const zoomVelRef = useRef(0);
+    const snapPosVelRef = useRef({ x: 0, y: 0 }); // screen velocity of the board centre during a snap
     const panVelRef = useRef({ x: 0, y: 0 });
     const smoothCenterRef = useRef({ x: 0, y: 0 });
     const targetBoundsRef = useRef(null);
@@ -690,9 +696,9 @@ export function PcbCanvas({
             // z'' = k (fit - z) - 2 w z', w = sqrt(k)
             const w = Math.sqrt(CAMERA_CONFIG.ZOOM_STRENGTH), decay = Math.exp(-w * dt);
             if (isSnap || zoomCountRef.current > CAMERA_CONFIG.ZOOM_VIOLATION_THRESHOLD) {
-                const e0 = curZ - fitZoom, v0 = zoomVelRef.current, c = v0 + w * e0;
-                nextZ = fitZoom + (e0 + c * dt) * decay;
-                zoomVelRef.current = (v0 - w * c * dt) * decay;
+                let e;
+                [e, zoomVelRef.current] = critStep(curZ - fitZoom, zoomVelRef.current, w, dt);
+                nextZ = fitZoom + e;
             } else {
                 zoomVelRef.current *= decay * decay;
                 nextZ = curZ + zoomVelRef.current * dt;
@@ -711,9 +717,14 @@ export function PcbCanvas({
                 simPan.current.x = viewport.width / 2 - smoothCenterRef.current.x * nextZ;
                 simPan.current.y = snapView.height / 2 - smoothCenterRef.current.y * nextZ;
             } else if (isSnap) {
-                // Snap mode: Use full viewport for initial placement consistency across Load/Route
-                simPan.current.x = viewport.width / 2 - targetCX * nextZ;
-                simPan.current.y = snapView.height / 2 - targetCY * nextZ;
+                // the board centre glides on screen to the middle of the free area with the same
+                // spring as the zoom, so both arrive together (a pan away is animated back, not jumped)
+                const sv = snapPosVelRef.current;
+                const [ex, vx] = critStep(targetCX * curZ + simPan.current.x - viewport.width / 2, sv.x, w, dt);
+                const [ey, vy] = critStep(targetCY * curZ + simPan.current.y - snapView.height / 2, sv.y, w, dt);
+                snapPosVelRef.current = { x: vx, y: vy };
+                simPan.current.x = viewport.width / 2 + ex - targetCX * nextZ;
+                simPan.current.y = snapView.height / 2 + ey - targetCY * nextZ;
                 smoothCenterRef.current = { x: targetCX, y: targetCY };
             } else {
                 const worldCX = smoothCenterRef.current.x;
@@ -769,9 +780,10 @@ export function PcbCanvas({
             simZoom.current = nextZ;
             applyCamera({ x: simPan.current.x, y: simPan.current.y, z: simZoom.current });
 
-            if (isSnap && Math.abs(fitZoom - simZoom.current) < 0.002 * fitZoom) {
+            const posErr = Math.hypot(targetCX * nextZ + simPan.current.x - viewport.width / 2, targetCY * nextZ + simPan.current.y - snapView.height / 2);
+            if (isSnap && Math.abs(fitZoom - simZoom.current) < 0.002 * fitZoom && posErr < 0.5) {
                 // the spring's tail is invisible: land exactly and stop (the camera is committed then)
-                simZoom.current = fitZoom; zoomVelRef.current = 0;
+                simZoom.current = fitZoom; zoomVelRef.current = 0; snapPosVelRef.current = { x: 0, y: 0 };
                 simPan.current.x = viewport.width / 2 - targetCX * fitZoom;
                 simPan.current.y = snapView.height / 2 - targetCY * fitZoom;
                 applyCamera({ x: simPan.current.x, y: simPan.current.y, z: fitZoom });
@@ -796,6 +808,7 @@ export function PcbCanvas({
         } else {
             zoomVelRef.current = 0;
             panVelRef.current = { x: 0, y: 0 };
+            snapPosVelRef.current = { x: 0, y: 0 };
             lastTimeRef.current = 0;
         }
         return () => {

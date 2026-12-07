@@ -93,6 +93,10 @@ function fitView(b, viewport, snap = false) {
     };
 }
 
+// Coordinate text grows when zoomed out so it stays readable; quantised so zooming doesn't
+// regenerate the layer on every frame.
+const coordScaleFor = (z) => Math.min(3, Math.max(1, Math.round(4 / (z || 1)) / 4));
+
 export function PcbCanvas({
     components,
     partImages = null, // { [componentId]: photo record } drawn inside the parts
@@ -137,6 +141,9 @@ export function PcbCanvas({
         }
         return { x: 0, y: 0, z: 1 };
     });
+    // From the camera as painted (paintCamera), not the committed state: that one lags until the
+    // camera has stood still, and a load animating in from far out kept the text 3x big all the way.
+    const [coordScale, setCoordScale] = useState(() => coordScaleFor(camera.z));
     const [isPanning, setIsPanning] = useState(false);
     const lastPos = useRef({ x: 0, y: 0 });
     const activePointers = useRef(new Map());
@@ -166,6 +173,7 @@ export function PcbCanvas({
     const commitTimer = useRef(null);
     const paintCamera = useCallback(() => {
         const cam = camRef.current;
+        setCoordScale(coordScaleFor(cam.z)); // re-renders only when the quantised step changes
         gRef.current?.setAttribute('transform', `translate(${cam.x}, ${cam.y}) scale(${cam.z})`);
         const holes = holesRef.current;
         if (holes) {
@@ -662,13 +670,17 @@ export function PcbCanvas({
             let nextZ = curZ;
 
             // 1. DERIVE NEXT ZOOM
-            let zoomAcc = 0;
+            // a critically damped spring, stepped exactly (no overshoot, no bounce back):
+            // z'' = k (fit - z) - 2 w z', w = sqrt(k)
+            const w = Math.sqrt(CAMERA_CONFIG.ZOOM_STRENGTH), decay = Math.exp(-w * dt);
             if (isSnap || zoomCountRef.current > CAMERA_CONFIG.ZOOM_VIOLATION_THRESHOLD) {
-                zoomAcc = (fitZoom - curZ) * CAMERA_CONFIG.ZOOM_STRENGTH;
+                const e0 = curZ - fitZoom, v0 = zoomVelRef.current, c = v0 + w * e0;
+                nextZ = fitZoom + (e0 + c * dt) * decay;
+                zoomVelRef.current = (v0 - w * c * dt) * decay;
+            } else {
+                zoomVelRef.current *= decay * decay;
+                nextZ = curZ + zoomVelRef.current * dt;
             }
-            const zoomDamping = Math.pow(CAMERA_CONFIG.ZOOM_DAMPING, dt);
-            zoomVelRef.current = (zoomVelRef.current + zoomAcc * dt) * zoomDamping;
-            nextZ = curZ + zoomVelRef.current * dt;
 
             // 2. DERIVE NEXT PAN (Using nextZ for Snap to prevent wobble)
             if (isLive && upright) {
@@ -727,7 +739,7 @@ export function PcbCanvas({
                     panAccY = errorY * CAMERA_CONFIG.PAN_STRENGTH;
                 }
 
-                const panDamping = Math.pow(CAMERA_CONFIG.PAN_DAMPING, dt);
+                const panDamping = Math.exp(-2 * Math.sqrt(CAMERA_CONFIG.PAN_STRENGTH) * dt); // critical
                 panVelRef.current.x = (panVelRef.current.x + panAccX * dt) * panDamping;
                 panVelRef.current.y = (panVelRef.current.y + panAccY * dt) * panDamping;
 
@@ -741,7 +753,12 @@ export function PcbCanvas({
             simZoom.current = nextZ;
             applyCamera({ x: simPan.current.x, y: simPan.current.y, z: simZoom.current });
 
-            if (isSnap && Math.abs(fitZoom - simZoom.current) < 0.001) {
+            if (isSnap && Math.abs(fitZoom - simZoom.current) < 0.002 * fitZoom) {
+                // the spring's tail is invisible: land exactly and stop (the camera is committed then)
+                simZoom.current = fitZoom; zoomVelRef.current = 0;
+                simPan.current.x = viewport.width / 2 - targetCX * fitZoom;
+                simPan.current.y = snapView.height / 2 - targetCY * fitZoom;
+                applyCamera({ x: simPan.current.x, y: simPan.current.y, z: fitZoom });
                 setTrackingMode(TRACKING_MODES.NONE);
             }
         }
@@ -806,9 +823,6 @@ export function PcbCanvas({
         ).join('|');
     }, [view.components, solder, mCenter, tick]);
 
-    // Coordinate text grows when zoomed out so it stays readable; quantised so zooming doesn't
-    // regenerate the layer on every frame.
-    const coordScale = Math.min(3, Math.max(1, Math.round(4 / (camera.z || 1)) / 4));
     // the hole-coordinate strips around the board are drawn over the parts: tags keep off them
     const labelAvoid = useMemo(() => {
         if (!boardFrame) return [];

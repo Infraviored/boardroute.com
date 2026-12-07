@@ -27,14 +27,10 @@ export const CAMERA_CONFIG = {
 
     // PHYSICS STRENGTH
     // Higher values make the camera "snappier" and faster.
-    ZOOM_STRENGTH: 3.0,
+    ZOOM_STRENGTH: 16.0, // critically damped: within 1 % of the target after ~1.6 s, never past it
     PAN_STRENGTH: 10.0,
 
-    // DAMPING (FRICTION)
-    // Values between 0 and 1. Lower means more friction (heavier feel).
-    // 0.12 means it loses speed very quickly (critically damped).
-    ZOOM_DAMPING: 0.10,
-    PAN_DAMPING: 0.10,
+    // DAMPING: always critical (2 * sqrt(strength)), computed in PcbCanvas: no overshoot.
 
     // SMOOTHING
     // How fast the 'target' center follows the actual PCB center (low-pass filter).

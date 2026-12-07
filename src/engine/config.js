@@ -27,7 +27,7 @@ export const CAMERA_CONFIG = {
 
     // PHYSICS STRENGTH
     // Higher values make the camera "snappier" and faster.
-    ZOOM_STRENGTH: 16.0, // critically damped: within 1 % of the target after ~1.6 s, never past it
+    ZOOM_STRENGTH: 36.0, // critically damped (zoom and, in a snap, the board's screen position): ~1.4 s, never past it
     PAN_STRENGTH: 10.0,
 
     // DAMPING: always critical (2 * sqrt(strength)), computed in PcbCanvas: no overshoot.

@@ -58,8 +58,8 @@ export function SidebarLeft({
   const [editorOpen, setEditorOpen] = React.useState(false);
   const [edited, setEdited] = React.useState(false);
   const textareaRef = React.useRef(null);
-  // one id column for every row: as wide as the widest id, capped at ~7 characters so a long
-  // id does not squeeze every name; only a row whose id is longer than that shifts its name
+  // one id column for every row: as wide as the widest id of at most ~7 characters; a longer id
+  // does not count (it would widen every row) and only shifts its own row's name
   const listRef = React.useRef(null);
   const idKey = components.map(c => c.id).join('\n');
   React.useLayoutEffect(() => {
@@ -70,8 +70,8 @@ export function SidebarLeft({
       if (!spans.length) return;
       const em = parseFloat(getComputedStyle(spans[0]).fontSize) || 12;
       let w = 0;
-      spans.forEach(sp => { w = Math.max(w, sp.offsetWidth); });
-      list.style.setProperty('--id-w', `${Math.ceil(Math.min(w, 5 * em))}px`);
+      spans.forEach(sp => { if (sp.offsetWidth <= 5 * em) w = Math.max(w, sp.offsetWidth); });
+      list.style.setProperty('--id-w', `${Math.ceil(w)}px`);
     };
     measure();
     document.fonts?.ready.then(measure); // the web font changes the widths once it has loaded

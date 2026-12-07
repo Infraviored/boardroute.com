@@ -559,8 +559,11 @@ export function PcbCanvas({
 
         let snapStarted = false;
         if (shouldSnap && viewportSize.width > 0) {
-            startSnap();
-            snapStarted = true;
+            // with auto-tracking off the camera stays put (only the very first fit still frames the board)
+            if (isAutoTracking || !hasInitializedFit.current) {
+                startSnap();
+                snapStarted = true;
+            }
             hasInitializedFit.current = true;
             lastSnapStep.current = workflowStep;
             lastSnapCounter.current = snapCounter;
@@ -646,7 +649,8 @@ export function PcbCanvas({
         const isSnap = trackingMode === TRACKING_MODES.SNAP;
         if (isSnap && snapCancelled.current) return;
         const isLive = trackingMode === TRACKING_MODES.LIVE;
-        const shouldApplyPhysics = isAutoTracking && (isSnap || isLive) && !isPanning && !draggingId;
+        // a snap runs whatever auto-tracking says (Center board must always work); only following a run needs it
+        const shouldApplyPhysics = (isSnap || (isLive && isAutoTracking)) && !isPanning && !draggingId;
 
         if (shouldApplyPhysics) {
             let targetCX, targetCY, fitZoom;
@@ -780,13 +784,13 @@ export function PcbCanvas({
     useEffect(() => {
         let rAF;
         const loop = (time) => {
-            if (isAutoTracking && (trackingMode !== TRACKING_MODES.NONE)) {
+            if (trackingMode !== TRACKING_MODES.NONE) {
                 updatePhysics(time);
                 rAF = requestAnimationFrame(loop);
             }
         };
 
-        if (isAutoTracking && (trackingMode !== TRACKING_MODES.NONE)) {
+        if (trackingMode !== TRACKING_MODES.NONE) {
             lastTimeRef.current = performance.now();
             rAF = requestAnimationFrame(loop);
         } else {
@@ -797,7 +801,7 @@ export function PcbCanvas({
         return () => {
             if (rAF) cancelAnimationFrame(rAF);
         };
-    }, [isAutoTracking, trackingMode, updatePhysics]);
+    }, [trackingMode, updatePhysics]);
 
 
     // Keep the vignette centred on the board; repaint whenever React renders (data changed).

@@ -44,7 +44,12 @@ const PALETTES = {
   3: { power: '#ff5a5f', ground: '#4ea8ff', list: ['#ffc53d', '#3ddc84', '#c38bff', '#ff8a3d', '#2fd8d8', '#ff6fb5', '#b8e04a', '#f2f2f2', '#9aa7ff', '#e0a96d', '#ff4fe0', '#ffe08a'] },
 };
 
+// A net drawn under another net's colour without being that net: the name with this mark appended.
+// Drawing a wire onto another net shows that net already in the colour it gets on release, but not
+// glowing like the net being drawn (activeNets match names exactly, so the marked name stays passive).
+export const COLOR_OF = '\u0001';
 export function netColor(n) {
+  if (n) n = n.split(COLOR_OF)[0];
   if (!n) return '#666';
   const uname = n.toUpperCase();
   const P = PALETTES[PAL];

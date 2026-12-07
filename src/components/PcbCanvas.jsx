@@ -240,6 +240,7 @@ export function PcbCanvas({
                 camStart: { ...cam },
                 worldMid: { x: (mid.x - cam.x) / cam.z, y: (mid.y - cam.y) / cam.z }
             };
+            cancelSnap();
             if ((draggingId || draggingRef.current) && dragMoved.current) onMoveEnd?.();
             dragMoved.current = false;
             draggingRef.current = null;
@@ -252,6 +253,7 @@ export function PcbCanvas({
         if (side === 'bottom') {
             // The solder-side view is mirrored and view-only: every drag pans.
             setIsPanning(true);
+            cancelSnap();
             lastPos.current = pos;
             e.currentTarget.setPointerCapture(e.pointerId);
             return;
@@ -301,6 +303,7 @@ export function PcbCanvas({
         } else {
             // Empty space: Pan and Reset ALL
             setIsPanning(true);
+            cancelSnap();
             lastPos.current = pos;
             onSelect?.(null);
             onSelectNet?.(null);
@@ -532,11 +535,19 @@ export function PcbCanvas({
     const lastSnapCounter = useRef(0);
     const wasProcessing = useRef(false);
 
+    // the user's own zoom/pan wins over a running snap: it ends at once (the ref also stops the
+    // frame that may still run before React re-renders with NONE)
+    const snapCancelled = useRef(false);
     const startSnap = useCallback(() => {
         if (!bounds) return;
         if (viewportSize.width === 0) return; // Prevent infinity zoom on initial load
+        snapCancelled.current = false;
         setTrackingMode(TRACKING_MODES.SNAP);
     }, [bounds, viewportSize]);
+    const cancelSnap = useCallback(() => {
+        snapCancelled.current = true;
+        setTrackingMode(m => (m === TRACKING_MODES.SNAP ? TRACKING_MODES.NONE : m));
+    }, []);
 
     useEffect(() => {
         const isMilestone = (workflowStep === 1 || workflowStep === 2) && workflowStep !== lastSnapStep.current;
@@ -633,6 +644,7 @@ export function PcbCanvas({
         }
 
         const isSnap = trackingMode === TRACKING_MODES.SNAP;
+        if (isSnap && snapCancelled.current) return;
         const isLive = trackingMode === TRACKING_MODES.LIVE;
         const shouldApplyPhysics = isAutoTracking && (isSnap || isLive) && !isPanning && !draggingId;
 
@@ -889,12 +901,13 @@ export function PcbCanvas({
         const curZ = simZoom.current || 1;
         const curP = simPan.current;
         const newZ = clampZoom(curZ * factor);
+        cancelSnap();
         /* eslint-disable react-hooks/immutability */
         simPan.current = { x: x - (x - curP.x) * (newZ / curZ), y: y - (y - curP.y) * (newZ / curZ) };
         simZoom.current = newZ;
         /* eslint-enable react-hooks/immutability */
         applyCamera({ ...simPan.current, z: newZ });
-    }, [applyCamera]);
+    }, [applyCamera, cancelSnap]);
     useEffect(() => {
         const el = containerRef.current;
         if (!el) return;
@@ -1006,7 +1019,7 @@ export function PcbCanvas({
                 <button className="cbtn zoom-btn" onClick={() => zoomAt(0.87)} title="Zoom out">
                     <Minus size={18} />
                 </button>
-                <button className="cbtn" onClick={() => setTrackingMode(TRACKING_MODES.SNAP)} title="Center board">
+                <button className="cbtn" onClick={() => { snapCancelled.current = false; setTrackingMode(TRACKING_MODES.SNAP); }} title="Center board">
                     <Maximize size={18} />
                 </button>
                 <button className="cbtn track-btn" onClick={() => {

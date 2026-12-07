@@ -58,6 +58,24 @@ export function SidebarLeft({
   const [editorOpen, setEditorOpen] = React.useState(false);
   const [edited, setEdited] = React.useState(false);
   const textareaRef = React.useRef(null);
+  // one id column for every row: as wide as the widest id, capped at ~7 characters so a long
+  // id does not squeeze every name; only a row whose id is longer than that shifts its name
+  const listRef = React.useRef(null);
+  const idKey = components.map(c => c.id).join('\n');
+  React.useLayoutEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+    const measure = () => {
+      const spans = list.querySelectorAll('.comp-id-tag > span');
+      if (!spans.length) return;
+      const em = parseFloat(getComputedStyle(spans[0]).fontSize) || 12;
+      let w = 0;
+      spans.forEach(sp => { w = Math.max(w, sp.offsetWidth); });
+      list.style.setProperty('--id-w', `${Math.ceil(Math.min(w, 5 * em))}px`);
+    };
+    measure();
+    document.fonts?.ready.then(measure); // the web font changes the widths once it has loaded
+  }, [idKey]);
   const summary = React.useMemo(() => summarize(jsonInput), [jsonInput]);
   const hasCircuit = components.length > 0;
 
@@ -199,7 +217,7 @@ export function SidebarLeft({
           </button>
         </div>
 
-        <div className="lbody comp-list">
+        <div className="lbody comp-list" ref={listRef}>
           {components.length === 0 ? (
             <div className="empty-state">
               <Cpu size={32} style={{ opacity: 0.2, marginBottom: '8px' }} />
@@ -219,7 +237,7 @@ export function SidebarLeft({
                   }}
                 >
                   <span className="comp-dot" aria-hidden="true" />
-                  <div className="comp-id-tag">{c.id}</div>
+                  <div className="comp-id-tag"><span>{c.id}</span></div>
                   <div className="comp-info">
                     <div className="comp-name">{partTitle(c) || c.name}</div>
                     {c.placeholder && <div className="comp-standin" title="Not in any library: a plain pin header. Check the pins or replace it (select the part, Inspector).">stand-in — check pins</div>}
@@ -656,7 +674,7 @@ export function SidebarLeft({
           font-weight: 600;
           font-size: var(--fs-sm);
           color: var(--txt0);
-          min-width: 24px;
+          min-width: var(--id-w, 24px);
           flex-shrink: 0;
         }
         .comp-info {

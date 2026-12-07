@@ -15,7 +15,8 @@ import {
     hitComp,
     hitPin,
     hitWire,
-    netColor
+    netColor,
+    COLOR_OF
 } from "../engine/render-utils.js";
 import { CAMERA_CONFIG } from "../engine/config.js";
 
@@ -448,7 +449,8 @@ export function PcbCanvas({
         return isFinite(minC) ? minC + maxC : cols;
     }, [components, wires, boardFrame, tick, cols]);
     // drawing a wire that would join another net: that net already shows in the colour it gets on
-    // release (handleManualRoute renames it to the start net), its wires and pins alike
+    // release (handleManualRoute renames it to the start net), its wires and pins alike, but stays
+    // passive: only the net being drawn glows
     const startNet = activePin?.pin?.net || null;
     const joining = activePin && previewPath?.length && joinNet && joinNet !== startNet ? joinNet : null;
     const shown = useMemo(() => {
@@ -456,8 +458,8 @@ export function PcbCanvas({
         if (!joining || !startNet) return { components, wires };
         return {
             components: components.map(c => c.pins.some(p => p.net === joining)
-                ? { ...c, pins: c.pins.map(p => (p.net === joining ? { ...p, net: startNet } : p)) } : c),
-            wires: wires.map(w => (w.net === joining ? { ...w, net: startNet } : w)),
+                ? { ...c, pins: c.pins.map(p => (p.net === joining ? { ...p, net: startNet + COLOR_OF } : p)) } : c),
+            wires: wires.map(w => (w.net === joining ? { ...w, net: startNet + COLOR_OF } : w)),
         };
     }, [components, wires, joining, startNet, tick]);
     const view = useMemo(() => {

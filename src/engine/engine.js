@@ -743,7 +743,8 @@ export class AutorouterEngine {
             }
         });
 
-        const res = grid.astarMultiTarget(startIndices, targetIndices, true);
+        // the hole under the mouse wins a tie: a target net's other holes are only taken when they are closer
+        const res = grid.astarMultiTarget(startIndices, targetIndices, true, targetIndices[0]);
         return res ? res.path : null;
     }
 

@@ -108,7 +108,9 @@ export class Grid {
   }
 
   // Optimized Multi-Target A* with optional soft obstacles (for manual preview)
-  astarMultiTarget(startIndices, targetIndices, soft = false) {
+  // preferTarget: a target cell index that wins ties (manual drawing: the hole under the mouse). Every other
+  // target costs a bit less than one step extra, so a shorter path still wins but an equal one ends there.
+  astarMultiTarget(startIndices, targetIndices, soft = false, preferTarget = -1) {
     const key = (c, r) => (r - this.minRow) * this.cols + (c - this.minCol);
     const size = this.cols * this.rows;
 
@@ -199,6 +201,7 @@ export class Grid {
           }
         }
         moveCost += (traversalCost - 1.0);
+        if (isTarget && preferTarget >= 0 && nk !== preferTarget) moveCost += 0.9;
 
         const ng = gScore[currKey] + moveCost;
         if (ng < gScore[nk]) {

@@ -145,6 +145,7 @@ export function PcbCanvas({
     const dragMoved = useRef(false);
     const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
     const [routingPos, setRoutingPos] = useState(null); // Local mouse tracking for routing
+    const [joinNet, setJoinNet] = useState(null); // net under the mouse while drawing (wire or pin)
 
     // every page load fits the board into the free canvas, centred: a camera saved before a resize,
     // a rotation or a changed board left it small and off-centre (top left)
@@ -331,6 +332,7 @@ export function PcbCanvas({
             if (!routingPos || routingPos.col !== col || routingPos.row !== row) {
                 setRoutingPos({ col, row });
                 const targetWire = hitWire(col, row, wires);
+                setJoinNet(targetWire?.net || hitPin(col, row, components)?.pin?.net || null);
                 onPreviewRoute?.(activePin, { col, row }, targetWire?.net);
             }
         } else if (draggingId) {
@@ -445,14 +447,28 @@ export function PcbCanvas({
         }
         return isFinite(minC) ? minC + maxC : cols;
     }, [components, wires, boardFrame, tick, cols]);
+    // drawing a wire that would join another net: that net already shows in the colour it gets on
+    // release (handleManualRoute renames it to the start net), its wires and pins alike
+    const startNet = activePin?.pin?.net || null;
+    const joining = activePin && previewPath?.length && joinNet && joinNet !== startNet ? joinNet : null;
+    const shown = useMemo(() => {
+        void tick;
+        if (!joining || !startNet) return { components, wires };
+        return {
+            components: components.map(c => c.pins.some(p => p.net === joining)
+                ? { ...c, pins: c.pins.map(p => (p.net === joining ? { ...p, net: startNet } : p)) } : c),
+            wires: wires.map(w => (w.net === joining ? { ...w, net: startNet } : w)),
+        };
+    }, [components, wires, joining, startNet, tick]);
     const view = useMemo(() => {
         void tick;
-        if (!solder) return { components, wires };
+        if (!solder) return shown;
+        const { components, wires } = shown;
         return {
             components: components.map(c => ({ ...c, ox: mCenter - c.ox - c.w, pins: c.pins.map(p => ({ ...p, col: mCenter - p.col - 1 })) })),
             wires: wires.map(w => ({ ...w, path: w.path?.map(pt => ({ ...pt, col: mCenter - pt.col - 1 })) })),
         };
-    }, [solder, components, wires, mCenter, tick]);
+    }, [solder, shown, mCenter, tick]);
 
     const bounds = useMemo(() => {
         void tick; // the engine moves parts in place (manual wires, a Compact that keeps its start)
@@ -777,8 +793,8 @@ export function PcbCanvas({
     const activeWiresSvg = useMemo(() => {
         void tick;
         if (solder || !activeNets?.length) return '';
-        return generateWiresSVG(view.wires, activeNets, { layer: 'active' }) + activeNetPinsSVG(components, activeNets, activePin);
-    }, [view, components, activeNets, solder, tick, activePin]);
+        return generateWiresSVG(view.wires, activeNets, { layer: 'active' }) + activeNetPinsSVG(shown.components, activeNets, activePin);
+    }, [view, shown, activeNets, solder, tick, activePin]);
     const ratsnestSvg = useMemo(() => { void tick; return solder ? '' : generateRatsnestSVG(components, wires); }, [solder, components, wires, tick]);
     const labelKey = useMemo(() => {
         void tick;
@@ -815,13 +831,13 @@ export function PcbCanvas({
         const tags = partTagsSVG(view.components, partLabels);
         if (!solder) {
             // labels apart, so a glowing net (drawn above the bodies) runs under them
-            const parts = components.map(c => renderCompSVG(c, c.id === selectedId, activePin, partImages?.[c.id], partLabels[c.id], { activeNets, keepNets, tagsApart: true, split: true, padsApart: true }));
+            const parts = shown.components.map(c => renderCompSVG(c, c.id === selectedId, activePin, partImages?.[c.id], partLabels[c.id], { activeNets, keepNets, tagsApart: true, split: true, padsApart: true }));
             return { base: parts.map(r => r.base).join(''), pads: parts.map(r => r.pads).join(''), labels: parts.map(r => r.labels).join(''), tags };
         }
         // solder side: part outlines under the copper, labels on top
         const parts = view.components.map(c => renderCompSVG(c, 'split', null, null, partLabels[c.id], { activeNets, tagsApart: true }));
         return { base: parts.map(r => r.base).join(''), labels: parts.map(r => r.labels).join(''), tags };
-    }, [solder, view.components, components, selectedId, activePin, tick, partImages, partLabels, activeNets, keepNets]);
+    }, [solder, view.components, shown, selectedId, activePin, tick, partImages, partLabels, activeNets, keepNets]);
     const conflictsSvg = useMemo(() => {
         if (!conflicts || solder) return '';
         const ids = new Set(conflicts.parts);
@@ -931,14 +947,14 @@ export function PcbCanvas({
                                             key={i}
                                             points={seg.path.map(pt => `${pt.col * SP + SP / 2},${pt.row * SP + SP / 2}`).join(' ')}
                                             fill="none"
-                                            stroke={seg.isCrossing ? '#ff2222' : netColor(activePin.pin.net)}
+                                            stroke={seg.isCrossing ? '#ff2222' : netColor(startNet || joining)}
                                             strokeWidth="5"
                                             strokeLinecap="round"
                                             strokeLinejoin="round"
                                             strokeDasharray={seg.isCrossing ? "5 5" : ""}
                                             style={{
                                                 pointerEvents: 'none',
-                                                filter: `drop-shadow(0 0 8px ${seg.isCrossing ? '#ff2222' : netColor(activePin.pin.net)})`
+                                                filter: `drop-shadow(0 0 8px ${seg.isCrossing ? '#ff2222' : netColor(startNet || joining)})`
                                             }}
                                         />
                                     ));

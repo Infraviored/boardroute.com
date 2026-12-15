@@ -1,0 +1,23 @@
+{
+  // Cloudflare account 2 (see ~/.claude/CLAUDE.md), zone boardroute.com.
+  // The Worker serves the static site itself (so it stays up when the home server is down) and
+  // forwards /api/ and /stats/ to the origin (the home nginx), with a clean 503 if that fails.
+  "name": "boardroute",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-10-01",
+  "account_id": "d3cda6a175d4d9939f1eaa50bc308ef2",
+  "assets": {
+    "directory": "dist",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash"
+  },
+  "routes": [
+    { "pattern": "boardroute.com/*", "zone_name": "boardroute.com" },
+    { "pattern": "www.boardroute.com/*", "zone_name": "boardroute.com" }
+  ],
+  "workers_dev": true,
+  "vars": { "ORIGIN_TIMEOUT_MS": "8000" },
+  "observability": { "enabled": false }
+}

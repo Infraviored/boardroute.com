@@ -20,9 +20,13 @@ The sign-in link is sent by [Brevo](https://www.brevo.com) (Sendinblue SAS, Pari
 
 When you load a page, our web server records the time, the requested address, the referring page, your browser's user-agent string and your IP address **with the last part removed** (for example `203.0.113.0`). We need this to run the site and to detect abuse. The logs are deleted automatically after 14 days. Legal basis: Art. 6(1)(f) GDPR (legitimate interest in operating a secure website).
 
+## Hosting and content delivery (Cloudflare)
+
+The website is delivered through [Cloudflare](https://www.cloudflare.com) (Cloudflare, Inc., San Francisco, USA, with servers in the EU and worldwide), which acts as our processor. It serves the pages from its own network, so that the site stays reachable when our server is not, and it passes sign-in and statistics requests on to our server. To do that, Cloudflare technically sees every request to boardroute.com: your full IP address, the requested address, your browser's user-agent and the headers your browser sends, and the contents of sign-in and save requests while they are in transit. Cloudflare keeps request logs and security data for a short period under its own terms; we do not use it for advertising or tracking and set no Cloudflare cookies. The shortened IP in the server logs above is shortened by our server after the request has passed through Cloudflare. Data transfers to the USA are covered by Cloudflare's EU-US Data Privacy Framework certification and standard contractual clauses. Legal basis: Art. 6(1)(f) GDPR (legitimate interest in a fast, secure and reliable website).
+
 ## Visitor statistics
 
-We count visits with [GoatCounter](https://www.goatcounter.com), hosted on our own server. It sets no cookies and stores no IP addresses: it records the page, the referring site, browser and operating system, screen size and the country, plus anonymous events such as "a layout was run". Nothing leaves our server. Legal basis: Art. 6(1)(f) GDPR.
+We count visits with [GoatCounter](https://www.goatcounter.com), hosted on our own server. It sets no cookies and stores no IP addresses: it records the page, the referring site, browser and operating system, screen size and the country, plus anonymous events such as "a layout was run". The statistics are stored on our own server; they reach it through Cloudflare like every other request (see the next section). Legal basis: Art. 6(1)(f) GDPR.
 
 ## Fonts and other resources
 

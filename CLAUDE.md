@@ -78,8 +78,10 @@ Reached from the editor ("Footprint from a photo"; after "Use footprint" the dia
 
 **Analytics:** self-hosted, cookie-free GoatCounter (container `goatcounter`, compose in `../goatcounter/`, SQLite in `../goatcounter/data/`), proxied by the host nginx at `https://boardroute.com/stats/` (dashboard, own login) — the count script is included in `index.html` and every generated page. It ignores localhost. The app also sends events (`goatcounter.count({ event: true })`) for Wire/Compact runs.
 
-**Deploy:** served as static files by the host nginx. `dist/` is registered in `../nginx/webroot-domains.conf`; build + publish with
-`cd ../nginx && ./nginx.sh deploy boardroute.com` (copies to `nginx/webroot/boardroute`).
+**Deploy (two copies, always both):** since 2026-12-15 boardroute.com is served by a Cloudflare Worker with static assets (`wrangler.jsonc`, `worker/index.js`, account 2) so the site stays up when the homeserver is down; the home nginx keeps an identical copy (origin and fallback) and still serves `/api/`, `/stats/` and the ACME challenge. Deploy = build, then
+1. `cd ../nginx && ./nginx.sh deploy boardroute.com` (copies `dist/` to `nginx/webroot/boardroute`), and
+2. `npm run deploy:cf` (loads `~/.config/cloudflare/frunk-tv.env`, runs `wrangler deploy` for `dist/`; never echo the key).
+The Worker replicates the nginx behaviour: Markdown twins both ways (`Vary: Accept`, `Link` canonical), Cache-Control, `frame-ancestors` CSP (`'self'` only on `/api/` and `/stats/`), www -> apex 301, http -> https 301, 404 page. `/api/*` and `/stats/*` (and `/.well-known/acme-challenge/`) are forwarded to the origin with an 8 s timeout; if it is down, `/api/` answers JSON 503, `/stats/` a small 503 page, `/stats/count` 204. Change a header or cache rule in both `worker/index.js` and `../nginx/sites-available/boardroute.com`. DNS: the apex A record and the www CNAME are **proxied** (orange), routes `boardroute.com/*` and `www.boardroute.com/*` point at the Worker, zone SSL mode Full (strict); the DDNS cron only patches the A record's content, so it stays proxied. nginx takes the client IP from `CF-Connecting-IP` (`cloudflare-realip.inc`). Never restart nginx for this; `./nginx.sh reload` only. Rollback: set both records to `proxied:false` and delete the two routes (`wrangler` or the API), the origin then serves everything as before.
 
 ## Architecture
 

@@ -13,7 +13,8 @@
     "preview": "vite preview",
     "shots": "node tools/ui-shots.mjs",
     "predev": "node scripts/copy-ocr-assets.js",
-    "prebuild": "node scripts/copy-ocr-assets.js"
+    "prebuild": "node scripts/copy-ocr-assets.js",
+    "deploy:cf": "bash -c 'set -a; . ~/.config/cloudflare/frunk-tv.env; set +a; npx --yes wrangler@4 deploy'"
   },
   "dependencies": {
     "@tesseract.js-data/eng": "^1.0.0",

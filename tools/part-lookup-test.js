@@ -231,21 +231,31 @@ test('pickName: prefers part whose pin label has letters over bigger part with n
   assert.strictEqual(netOf(r, 'J1', '5'), 'D5');
 });
 
-test('findPin: pin numbers on parts whose labels carry "<n>:" (NE555 Timer)', () => {
-  const ne555 = lib.find(e => e.c.name === 'NE555 Timer')?.c;
-  assert(ne555);
-  // NE555 pin array order is 1:GN, 2:TR, 3:OU, 4:RS, 8:VC, 7:DI, 6:TH, 5:CV
-  assert.strictEqual(findPin(ne555.pins, '1'), 0); // 1:GN
-  assert.strictEqual(findPin(ne555.pins, '4'), 3); // 4:RS
-  assert.strictEqual(findPin(ne555.pins, '8'), 4); // 8:VC (not index 7)
-  assert.strictEqual(findPin(ne555.pins, '7'), 5); // 7:DI (not index 6)
-  assert.strictEqual(findPin(ne555.pins, '5'), 7); // 5:CV (not index 4)
-  const r = resolveCircuit({
-    parts: { U1: 'NE555 Timer', R1: 'resistor, 1k' },
-    connections: [['U1.8', 'R1.1'], ['U1.5', 'R1.2']],
-  }, lib);
-  assert.strictEqual(comp(r, 'U1').pins[4].net, comp(r, 'R1').pins[0].net); // pin 8 (8:VC)
-  assert.strictEqual(comp(r, 'U1').pins[7].net, comp(r, 'R1').pins[1].net); // pin 5 (5:CV)
+test('findPin: pin numbers of the curated chips are the datasheet numbers, names and old labels work', () => {
+  const pinsOf = (name) => lib.find(e => e.c.name === name).c.pins;
+  const at = (name, ref) => pinsOf(name)[findPin(pinsOf(name), ref)];
+  // [part, number, label, hole]: right-hand row counts upwards
+  for (const [name, n, label, offset] of [
+    ['NE555 Timer', 1, 'GND', [0, 0]], ['NE555 Timer', 4, 'RST', [0, 3]], ['NE555 Timer', 5, 'CTRL', [3, 3]], ['NE555 Timer', 8, 'VCC', [3, 0]],
+    ['LM358 Op-Amp', 5, 'IN2+', [3, 3]], ['LM358 Op-Amp', 7, 'OUT2', [3, 1]], ['LM358 Op-Amp', 8, 'VCC', [3, 0]],
+    ['L293D Motor Driver', 8, 'VS', [0, 7]], ['L293D Motor Driver', 9, 'EN2', [3, 7]], ['L293D Motor Driver', 16, 'VSS', [3, 0]],
+  ]) {
+    assert.strictEqual(at(name, String(n)).label, label, `${name} pin ${n}`);
+    assert.deepStrictEqual(at(name, label).offset, offset, `${name} ${label}`);
+  }
+  assert.strictEqual(at('NE555 Timer', '8:VC').label, 'VCC');
+  assert.strictEqual(at('NE555 Timer', '2:TR').label, 'TRIG');
+  assert.strictEqual(at('NE555 Timer', 'threshold').label, 'THR');
+  assert.strictEqual(at('LM358 Op-Amp', 'OU1').label, 'OUT1');
+  assert.strictEqual(at('L293D Motor Driver', 'VCC2').label, 'VS');
+});
+
+test('dev boards seen from the component side', () => {
+  const xy = (name, label) => lib.find(e => e.c.name === name).c.pins.find(p => p.label === label).offset;
+  assert.deepStrictEqual([xy('ESP32-C3 SuperMini', '5'), xy('ESP32-C3 SuperMini', '5V'), xy('ESP32-C3 SuperMini', '0')], [[0, 0], [6, 0], [6, 7]]);
+  assert.deepStrictEqual([xy('ESP32 DevKit V1', 'EN'), xy('ESP32 DevKit V1', 'D23'), xy('ESP32 DevKit V1', '3V3')], [[0, 0], [10, 0], [10, 14]]);
+  assert.deepStrictEqual([xy('ESP32-S2 Mini', 'EN'), xy('ESP32-S2 Mini', '14'), xy('ESP32-S2 Mini', 'VBUS')], [[0, 0], [1, 7], [9, 7]]);
+  assert.deepStrictEqual([xy('Wemos D1 Mini', 'RST'), xy('Wemos D1 Mini', '5V')], [[0, 0], [9, 7]]);
 });
 
 test('numeric part ids coerced to strings everywhere', () => {

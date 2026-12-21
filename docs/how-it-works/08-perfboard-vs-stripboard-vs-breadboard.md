@@ -15,7 +15,7 @@ A solderless breadboard holds parts and jumper wires in spring contacts. Rows of
 
 ## Stripboard (Veroboard)
 
-On a stripboard every row of holes is joined by a copper strip. That saves wiring, since a part placed across two rows is connected to whatever else sits on those rows. The price is that the layout becomes a puzzle of its own: you decide which rows carry which signal, and you cut the strips (with a drill bit or a track cutter) wherever two pins of a part would otherwise be shorted. Many classic hobby layouts are published for stripboard for this reason.
+On a stripboard every row of holes is joined by a copper strip. That saves wiring, since a part placed across two rows is connected to whatever else sits on those rows. The price is that the layout becomes a puzzle of its own: you decide which rows carry which signal, and you cut the strips (with a drill bit or a track cutter) wherever two pins of a part would otherwise be shorted. Many classic hobby layouts are published for stripboard for this reason. [How to plan a stripboard layout](11-stripboard-layout.md) shows the method with a complete example.
 
 ## Perfboard
 
@@ -39,4 +39,4 @@ boardroute lays out **perfboard**: separate pads on a 2.54 mm (0.1 inch) grid, w
 
 If you have a circuit and want a compact perfboard layout for it, open the app, pick an example or paste your circuit, and press **Wire** and then **Compact**. It runs in your browser and is free.
 
-→ [Open boardroute](/) · [How to plan a perfboard layout](01-perfboard-layout-explained.md) · [FAQ](06-faq.md)
+→ [Open boardroute](/) · [How to plan a perfboard layout](01-perfboard-layout-explained.md) · [How to plan a stripboard layout](11-stripboard-layout.md) · [FAQ](06-faq.md)

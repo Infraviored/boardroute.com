@@ -83,6 +83,13 @@ export const rolesFor = (text) => { const t = String(text).toUpperCase().replace
 // --- pins: "D5","GND", "3", "+" -> the index of the pin in the footprint ---
 const pinKey = (s) => String(s ?? '').toUpperCase().replace(/[^A-Z0-9+-]/g, '');
 const PIN_ALIASES = { ANODE: 'A', CATHODE: 'K', C: 'K', PLUS: '+', POS: '+', MINUS: '-', NEG: '-', VCC: '+', GND: '-' };
+// other names chips' pins go by in datasheets (and the short labels the library used before 2026-12-21)
+const CHIP_ALIASES = {
+  RESET: 'RST', TRIGGER: 'TRIG', TR: 'TRIG', OUTPUT: 'OUT', OU: 'OUT', Q: 'OUT', CV: 'CTRL', CONT: 'CTRL', CONTROL: 'CTRL',
+  TH: 'THR', THRES: 'THR', THRESHOLD: 'THR', DI: 'DIS', DISCH: 'DIS', DISCHARGE: 'DIS', 'V+': 'VCC', 'V-': 'GND',
+  OU1: 'OUT1', OU2: 'OUT2', OU3: 'OUT3', OU4: 'OUT4', '1OUT': 'OUT1', '2OUT': 'OUT2', '1IN+': 'IN1+', '1IN-': 'IN1-', '2IN+': 'IN2+', '2IN-': 'IN2-',
+  VCC1: 'VSS', VCC2: 'VS',
+};
 
 export function findPin(pins, ref) {
   const k = pinKey(ref);
@@ -97,7 +104,11 @@ export function findPin(pins, ref) {
   i = labels.findIndex(l => l.replace(/^(GPIO|IO|PIN|P|D)(?=\d)/, '') === k.replace(/^(GPIO|IO|PIN|P|D)(?=\d)/, ''));
   if (i >= 0) return i;
   if (PIN_ALIASES[k]) { i = labels.indexOf(PIN_ALIASES[k]); if (i >= 0) return i; }
-  // a pin number: check for label starting with "<n>:" (e.g. "1:GN", "8:VC" on NE555 Timer), else the n-th pin
+  if (CHIP_ALIASES[k]) { i = labels.indexOf(CHIP_ALIASES[k]); if (i >= 0) return i; }
+  // "8:VC": the pin number counts
+  const numbered = String(ref).match(/^\s*(\d+)\s*:/);
+  if (numbered) return findPin(pins, numbered[1]);
+  // a pin number: check for label starting with "<n>:" (e.g. "8:VCC"), else the n-th pin (chips are listed in datasheet order)
   if (/^\d+$/.test(k)) {
     i = pins.findIndex(p => new RegExp(`^${k}\\s*:`).test(String(p.label ?? '')));
     if (i >= 0) return i;

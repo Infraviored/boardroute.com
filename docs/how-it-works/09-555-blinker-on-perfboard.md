@@ -43,4 +43,4 @@ Things to notice:
 
 It loads unwired. Press **Wire** to get a first working layout, then **Compact** to let the search shrink it. Every run is a little different. Then drag parts around and press **Compact** again to see how it adapts.
 
-→ [How to plan a perfboard layout](01-perfboard-layout-explained.md) · [How wires find their way](03-how-wires-negotiate.md) · [L293D motor driver on perfboard](10-l293d-motor-driver-on-perfboard.md)
+→ [How to plan a perfboard layout](01-perfboard-layout-explained.md) · [How wires find their way](03-how-wires-negotiate.md) · [L293D motor driver on perfboard](10-l293d-motor-driver-on-perfboard.md) · [NE555 pinout](/parts/ne555-timer/) · [The same circuit on stripboard](11-stripboard-layout.md)

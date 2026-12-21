@@ -83,6 +83,7 @@ Every public page of boardroute.com is also available as Markdown: the same path
 - [Links from AI assistants](https://boardroute.com/how-it-works/for-ai-assistants/): the link explained for people
 - [FAQ](https://boardroute.com/how-it-works/faq/)
 - [Perfboard vs stripboard vs breadboard](https://boardroute.com/how-it-works/perfboard-vs-stripboard-vs-breadboard/): what each is, when to use which; boardroute lays out perfboard only
+- [How to plan a stripboard layout](https://boardroute.com/how-it-works/stripboard-layout/): strips, cuts, links, with a 555 example (by hand; boardroute does not plan strips)
 - [555 LED blinker on perfboard](https://boardroute.com/how-it-works/555-blinker-on-perfboard/): a worked layout, 8 x 7 holes
 - [L293D motor driver on perfboard](https://boardroute.com/how-it-works/l293d-motor-driver-on-perfboard/): a worked layout with two jumper wires
 - [How to plan a perfboard layout](https://boardroute.com/how-it-works/perfboard-layout-explained/): rules, wiring, jumpers

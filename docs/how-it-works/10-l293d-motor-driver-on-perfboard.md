@@ -25,7 +25,7 @@ Keep the motor supply (VM) separate from the controller's 5 V, and join the grou
 
 ## The layout
 
-<!-- board: motor-l293d | The motor driver on 14 × 18 holes with two jumper wires (the arcs). -->
+<!-- board: motor-l293d | The motor driver on 14 × 19 holes with two jumper wires (the arcs). -->
 
 Things to notice:
 

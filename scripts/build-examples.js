@@ -1,7 +1,11 @@
 // Writes public/examples.json: the example circuits offered in the app's "Examples" picker
 // (and on first visit), each with the best layout the benchmark has found as a preview.
-// Circuits come from bench/circuits, previews from bench/best. Re-run after the benchmark
-// finds better layouts or when adding an example:
+// Circuits come from bench/circuits, previews from bench/best. scripts/examples/<src>.json and
+// <src>.layout.json win over those: the benchmark circuits are frozen (scores stay comparable), and
+// three of them have a dev board with the wrong pinout, corrected there. After changing one of these,
+// lay it out again (a few seeds, keep the smallest):
+//   node bench/worker.js app scripts/examples/<src>.json <seed> 60000 --save scripts/examples/<src>.layout.json
+// Re-run after the benchmark finds better layouts or when adding an example:
 //   node scripts/build-examples.js
 import { readFileSync, writeFileSync, existsSync } from 'fs';
 import { join, dirname } from 'path';
@@ -32,8 +36,10 @@ const EXAMPLES = [
 ];
 
 const examples = EXAMPLES.map(({ src, ...meta }) => {
-    const circuit = JSON.parse(readFileSync(join(ROOT, 'bench', 'circuits', `${src}.json`), 'utf-8'));
-    const bestPath = join(ROOT, 'bench', 'best', `${src}.json`);
+    const own = join(ROOT, 'scripts', 'examples', `${src}.json`);
+    const corrected = existsSync(own);
+    const circuit = JSON.parse(readFileSync(corrected ? own : join(ROOT, 'bench', 'circuits', `${src}.json`), 'utf-8'));
+    const bestPath = corrected ? own.replace(/json$/, 'layout.json') : join(ROOT, 'bench', 'best', `${src}.json`);
     let preview = null;
     if (existsSync(bestPath)) {
         const L = JSON.parse(readFileSync(bestPath, 'utf-8'));

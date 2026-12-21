@@ -53,7 +53,7 @@ G G G
 
 This is why the check shrinks each net *together with its pins*: a net may pass through its own pins, and the check must allow that.
 
-**The DIP chip that runs out of room.** An L293D motor driver next to a Wemos D1 mini passes the check, yet boardroute never found a layout in twenty minutes of searching. The reason is room, not topology: a standard DIP-16 has only two free holes between its pin rows, and this circuit needs to send more wires between the rows than fit. With the rows widened by one hole, a layout is found every time. The planarity check can't see this kind of capacity problem. boardroute notices it differently: when no layout without crossings turns up within ten seconds, it starts allowing jumper wires (see below), and then this circuit fits with two or three of them.
+**The DIP chip that runs out of room.** An L293D motor driver next to a Wemos D1 mini passes the check, yet boardroute never found a layout in twenty minutes of searching. The reason is room, not topology: a standard DIP-16 has only two free holes between its pin rows, and this circuit needs to send more wires between the rows than fit. With the rows widened by one hole, a layout is found every time. The planarity check can't see this kind of capacity problem. boardroute notices it differently: when no layout without crossings turns up within ten seconds, it starts allowing jumper wires (see below), and then this circuit fits, usually with two to four of them.
 
 ## Jumper wires: what boardroute does when a circuit can't be built
 

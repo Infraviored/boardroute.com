@@ -7,6 +7,7 @@ import { fileURLToPath } from 'url';
 import { squash, indexPart, lookupPart, resolveCircuit, rolesFor } from '../src/engine/part-lookup.js';
 import { processTemplate } from '../src/engine/templates.js';
 import { makeComp } from '../src/engine/initial-placement.js';
+import { NOTES } from './part-notes.js';
 import { generateBoardSVG } from '../src/engine/render-utils.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -150,21 +151,15 @@ export function circuitLink(circuit) {
   return `${SITE}/#circuit=${encodeURIComponent(JSON.stringify(circuit)).replace(/\(/g, '%28').replace(/\)/g, '%29')}`;
 }
 
-const POWER = /^(?:(GND|VCC|VIN|VDD|VSS|3V3|5V|3\.3V|EN|RST|RESET|NC)\b|\+|-)/i;
-// a small circuit using the part: a resistor and an LED between a signal pin and ground
-export function exampleFor(m) {
-  const n = m.ls.length;
-  const signal = m.ls.find(l => !POWER.test(l)) ?? m.ls[0];
-  const ground = m.ls.find(l => /^(GND|-|G)$/i.test(l)) ?? m.ls.find(l => l !== signal && /GND/i.test(l)) ?? m.ls.filter(l => l !== signal).pop() ?? signal;
-  const circuit = {
-    parts: { U1: m.name, R1: 'resistor, 330', D1: 'LED, red' },
-    connections: [[`U1.${signal}`, 'R1.1'], ['R1.2', 'D1.A'], ['D1.K', `U1.${ground}`]],
-  };
-  if (n < 2 || signal === ground) circuit.connections = [[`U1.${signal}`, 'R1.1'], ['R1.2', 'D1.A'], ['D1.K', `U1.${m.ls[n - 1]}`]];
+// the page's small circuit (scripts/part-notes.js); fails the build if a part or pin does not resolve
+export function exampleOf(m) {
+  const circuit = NOTES[m.slug]?.example;
+  if (!circuit) throw new Error(`no notes for ${m.name} (scripts/part-notes.js)`);
   const r = resolveCircuit(circuit, lib);
-  if (r.problems.length || r.notes.some(x => /no pin|not in the library/.test(x))) throw new Error(`example for ${m.name} does not resolve: ${[...r.problems, ...r.notes].join('; ')}`);
+  if (r.problems.length || r.notes.some(x => /has no pin|not in the library|no exact match/.test(x))) throw new Error(`example for ${m.name} does not resolve: ${[...r.problems, ...r.notes].join('; ')}`);
+  for (const l of Object.keys(NOTES[m.slug].pins)) if (!m.ls.includes(l)) throw new Error(`notes for ${m.name} describe a pin "${l}" it does not have`);
   checked.n++;
-  return circuit;
+  return { circuit, resolved: r.components };
 }
 
 export function footprintSvg(m) {

@@ -14,7 +14,8 @@ import { join, dirname, resolve } from 'path';
 import { fileURLToPath } from 'url';
 import { Marked } from 'marked';
 import { generateBoardSVG } from '../src/engine/render-utils.js';
-import { modules, modulePath, exampleFor, footprintSvg, circuitLink } from './parts-lib.js';
+import { modules, modulePath, exampleOf, footprintSvg, circuitLink } from './parts-lib.js';
+import { NOTES } from './part-notes.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = join(ROOT, 'docs', 'how-it-works');
@@ -55,12 +56,15 @@ function rewriteHref(href) {
 // figure -> example circuit in the app (public/examples.json), for an "open in the app" link
 const FIGURE_EXAMPLE = { 'blinker555': 'blinker-555', 'caps-k5-jumper': 'caps-k5', 'caps-k33-jumper': null, 'motor-l293d': 'motor-l293d' };
 
-function boardFigure(name, caption) {
-    const L = JSON.parse(readFileSync(join(SRC, 'figures', `${name}.json`), 'utf-8'));
-    const comps = L.components.map(c => ({ ...c, name: c.id, pins: c.pins.map(p => ({ ...p, col: c.ox + p.dCol, row: c.oy + p.dRow })) }));
-    const svg = generateBoardSVG(comps, L.wires)
+function layoutSvg(L, caption, info = {}) {
+    const comps = L.components.map(c => ({ ...c, name: c.id, ...info[c.id], pins: c.pins.map(p => ({ ...p, col: c.ox + p.dCol, row: c.oy + p.dRow })) }));
+    return generateBoardSVG(comps, L.wires)
         .replace(/@import url\([^)]*\);?/, '') // the page already loads the fonts
         .replace('<svg ', `<svg role="img" aria-label="${esc(caption)}" `);
+}
+
+function boardFigure(name, caption) {
+    const svg = layoutSvg(JSON.parse(readFileSync(join(SRC, 'figures', `${name}.json`), 'utf-8')), caption);
     const ex = FIGURE_EXAMPLE[name];
     const link = ex ? ` <a class="try-link" href="/?example=${ex}">Open in boardroute →</a>` : '';
     return `<figure class="board"><div class="figscroll">${svg}</div><figcaption>${esc(caption)}${link}</figcaption></figure>`;
@@ -136,7 +140,7 @@ ${body}
 <footer class="site-foot">
   <div class="foot-cols">
     <div><a class="logo" href="/"><img class="logo-board" src="/logo-board.svg" alt="board"><img class="logo-route" src="/logo-route.svg" alt="route"></a><p>Free perfboard autorouter. Everything runs in your browser. Nothing leaves it unless you sign in to save or share a circuit.</p><p class="legal"><a href="/imprint/">Imprint</a> · <a href="/privacy/">Privacy</a></p></div>
-    <div><h4>Parts</h4><ul><li><a href="/parts/">Pinouts for perfboard</a></li><li><a href="/parts.txt">parts.txt (for AI assistants)</a></li></ul></div>
+    <div><h4>Parts</h4><ul><li><a href="/parts/">Pinouts for perfboard</a></li>${modules.map(m => `<li><a href="${modulePath(m)}">${esc(m.name)}</a></li>`).join('')}<li><a href="/parts.txt">parts.txt (for AI assistants)</a></li></ul></div>
     <div><h4>How it works</h4><ul>${files.map(f => `<li><a href="${urlOf(f)}">${esc(summaries.get(f)?.nav || slugOf(f))}</a></li>`).join('')}</ul></div>
   </div>
 </footer>
@@ -230,33 +234,52 @@ for (const [file, slug, title] of [['imprint.md', 'imprint', 'Imprint'], ['priva
 
 // Parts: /parts/ (index by category) and /parts/<slug>/ per curated module
 const partPages = [];
+let partsDate = TODAY;
 {
     const cats = [...new Set(modules.map(m => m.cat))];
     const code = (obj) => esc(JSON.stringify(obj, null, 2));
-    const partsModified = gitDate(join('public', 'component_database.json'));
+    const layouts = JSON.parse(readFileSync(join(ROOT, 'docs', 'parts', 'layouts.json'), 'utf-8'));
+    const bySlug = new Map(modules.map(m => [m.slug, m]));
+    const partsModified = [join('public', 'component_database.json'), join('scripts', 'part-notes.js'), join('docs', 'parts', 'layouts.json')].map(gitDate).sort().pop();
+    partsDate = partsModified;
     for (const m of modules) {
-        const example = exampleFor(m);
-        const link = circuitLink(example);
+        const note = NOTES[m.slug];
+        const { circuit, resolved } = exampleOf(m);
+        const L = layouts[m.slug];
+        // the stored board must be this circuit: same parts, same pins on the same holes
+        const shape = (cs, pins) => cs.map(c => `${c.id}:${c.pins.map(pins).sort().join()}`).sort().join(' ');
+        const net = (n) => (n ? 1 : 0);
+        if (!L || shape(L.components, p => `${p.lbl}${net(p.net)}`) !== shape(resolved, p => `${p.label}${net(p.net)}`)) throw new Error(`docs/parts/layouts.json is out of date for ${m.slug}: run node scripts/build-part-layouts.js 12 ${m.slug}`);
         const path = modulePath(m);
-        // up to 6 other parts of the same category, the ones after this one first (wrapping round) so every part gets links
-        const same = modules.filter(o => o.cat === m.cat);
-        const at = same.indexOf(m);
-        const related = [...same.slice(at + 1), ...same.slice(0, at)].slice(0, 6);
+        const cols = m.pins.map(p => p.offset[0]), rows = m.pins.map(p => p.offset[1]);
+        const span = [Math.max(...cols) - Math.min(...cols) + 1, Math.max(...rows) - Math.min(...rows) + 1];
+        const covers = m.body ? m.body.size : span;
+        const info = Object.fromEntries(resolved.map(c => [c.id, { name: c.name, value: c.value }]));
+        const caption = `The finished board: ${L.width} × ${L.height} holes, ${L.jumpers ? `${L.jumpers} jumper wire${L.jumpers > 1 ? 's' : ''}` : 'no jumper wires'}. Placed and wired by boardroute.`;
+        const hasNotes = m.ls.some(l => note.pins[l]);
+        // the notes' picks first, then the rest of the category
+        const related = [...new Set([...note.similar.map(s => bySlug.get(s)), ...modules.filter(o => o.cat === m.cat && o !== m)])].slice(0, 6);
+        if (related.includes(undefined)) throw new Error(`unknown "similar" part on ${m.slug}`);
         const body = `<main class="article-layout legal-page"><article class="prose">
   <p class="crumbs"><a href="/parts/">Parts</a>, ${esc(m.cat)}</p>
   <h1>${esc(m.name)} pinout and perfboard footprint</h1>
-  <p>${esc(m.name)}${m.value ? ` (${esc(m.value)})` : ''}: ${m.ls.length} pins, shown here as boardroute places it on a 2.54 mm perfboard. Write it as <code>${esc(m.name)}</code> in the "parts" of a boardroute circuit and refer to the pins by the names below.</p>
-  <figure class="board"><div class="figscroll">${footprintSvg(m)}</div><figcaption>${esc(m.name)} footprint on the perfboard grid.</figcaption></figure>
+  <p>${esc(note.intro)}</p>
+  <figure class="board"><div class="figscroll">${footprintSvg(m)}</div><figcaption>${esc(m.name)} on the 2.54 mm perfboard grid, seen from the component side.</figcaption></figure>
   <h2>Pins</h2>
-  <div class="table-wrap"><table><thead><tr><th>#</th><th>Pin name</th></tr></thead><tbody>${m.ls.map((l, i) => `<tr><td>${i + 1}</td><td><code>${esc(l)}</code></td></tr>`).join('')}</tbody></table></div>
-  <h2>Example</h2>
-  <p>A resistor and an LED on one pin of the ${esc(m.name)}:</p>
-  <pre><code>${code(example)}</code></pre>
-  <p><a class="try-link" href="${esc(link)}">Open in boardroute →</a></p>${related.length ? `
+  <div class="table-wrap"><table><thead><tr><th>#</th><th>Pin name</th>${hasNotes ? '<th>What it is</th>' : ''}</tr></thead><tbody>${m.ls.map((l, i) => `<tr><td>${i + 1}</td><td><code>${esc(l)}</code></td>${hasNotes ? `<td>${esc(note.pins[l] || (/^\d+$/.test(l) ? `GPIO${l}` : ''))}</td>` : ''}</tr>`).join('')}</tbody></table></div>
+  <h2>On perfboard</h2>
+  <p>The pins span ${span[0]} × ${span[1]} holes${m.body ? `; the part covers about ${covers[0]} × ${covers[1]}` : ''}.</p>
+  <ul>${note.tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
+  <h2>Example circuit</h2>
+  <p>${esc(note.exampleText)}</p>
+  <figure class="board"><div class="figscroll">${layoutSvg(L, `${m.name} example circuit on perfboard`, info)}</div><figcaption>${esc(caption)} <a class="try-link" href="${esc(circuitLink(circuit))}">Open this circuit in boardroute →</a></figcaption></figure>
+  <p>The same circuit as text, the way an AI assistant would write it for boardroute:</p>
+  <pre><code>${code(circuit)}</code></pre>${note.article ? `
+  <p>More: <a href="${note.article[0]}">${esc(note.article[1])}</a></p>` : ''}
   <h2>Related parts</h2>
-  <ul class="related">${related.map(o => `<li><a href="${modulePath(o)}">${esc(o.name)}</a></li>`).join('')}</ul>` : ''}
+  <ul class="related">${related.map(o => `<li><a href="${modulePath(o)}">${esc(o.name)}</a></li>`).join('')}</ul>
 </article></main>`;
-        const description = `${m.name} pinout: ${m.ls.length} pins (${m.ls.slice(0, 6).join(', ')}${m.ls.length > 6 ? ', …' : ''}) and its footprint on a 2.54 mm perfboard. Open it in the boardroute perfboard autorouter.`;
+        const description = (`${m.name} pinout with all ${m.ls.length} pins, the footprint on a 2.54 mm perfboard, soldering tips and an example circuit with a finished layout.`);
         const headline = `${m.name} pinout and perfboard footprint`;
         const dir = join(OUT, 'parts', m.slug);
         mkdirSync(dir, { recursive: true });
@@ -272,7 +295,7 @@ const partPages = [];
     const body = `<main class="article-layout legal-page"><article class="prose">
   <h1>Parts and pinouts for perfboard</h1>
   <p>The ready-made boards and parts boardroute knows by name, with their pin names and footprints. AI assistants can read the full list, including about 1,150 KiCad through-hole footprints, as plain text: <a href="/parts.txt">parts.txt</a>. How to write a circuit: <a href="/llms.txt">llms.txt</a>.</p>
-  ${cats.map(c => `<h2>${esc(c)}</h2><ul>${modules.filter(m => m.cat === c).map(m => `<li><a href="${modulePath(m)}">${esc(m.name)}</a>${m.value ? ` <span style="color:var(--txt2)">${esc(m.value)}, ${m.ls.length} pins</span>` : ''}</li>`).join('')}</ul>`).join('\n  ')}
+  ${cats.map(c => `<h2>${esc(c)}</h2><ul>${modules.filter(m => m.cat === c).map(m => `<li><a href="${modulePath(m)}">${esc(m.name)} pinout</a> <span style="color:var(--txt2)">${esc(m.value)}, ${m.ls.length} pins. ${esc(NOTES[m.slug].exampleText.replace(/:$/, ''))}</span></li>`).join('')}</ul>`).join('\n  ')}
 </article></main>`;
     mkdirSync(join(OUT, 'parts'), { recursive: true });
     writeFileSync(join(OUT, 'parts', 'index.html'), page({
@@ -304,7 +327,7 @@ const lastmod = (u) => {
     if (u === '/') return gitDate('index.html');
     if (u === BASE) return gitDate(join('docs', 'how-it-works', 'README.md'));
     const a = articles.find(b => b.path === u);
-    return a ? a.modified : gitDate(join('public', 'component_database.json'));
+    return a ? a.modified : partsDate;
 };
 writeFileSync(join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">

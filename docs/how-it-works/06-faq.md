@@ -24,7 +24,7 @@ Yes. Drag a part, rotate it, and then press **Compact**. The search starts from 
 
 ### Does it work for stripboard (Veroboard)?
 
-No. boardroute lays out perfboard only: separate pads, connected only where you put wire or solder. Stripboard has copper strips that connect whole rows of holes, which makes layout a different puzzle that boardroute does not solve. → [Perfboard, stripboard or breadboard?](08-perfboard-vs-stripboard-vs-breadboard.md)
+No. boardroute lays out perfboard only: separate pads, connected only where you put wire or solder. Stripboard has copper strips that connect whole rows of holes, which makes layout a different puzzle that boardroute does not solve. → [Perfboard, stripboard or breadboard?](08-perfboard-vs-stripboard-vs-breadboard.md) · [How to plan a stripboard layout](11-stripboard-layout.md)
 
 ## Wires, jumpers and results
 

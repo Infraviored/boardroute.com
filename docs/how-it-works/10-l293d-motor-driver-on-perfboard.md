@@ -39,4 +39,4 @@ Things to notice:
 
 It loads unwired. Press **Wire**, then **Compact**, and see how many jumpers it ends up with on your run.
 
-→ [How to plan a perfboard layout](01-perfboard-layout-explained.md) · [555 LED blinker on perfboard](09-555-blinker-on-perfboard.md)
+→ [How to plan a perfboard layout](01-perfboard-layout-explained.md) · [555 LED blinker on perfboard](09-555-blinker-on-perfboard.md) · [L293D pinout](/parts/l293d-motor-driver/) · [Wemos D1 Mini pinout](/parts/wemos-d1-mini/)

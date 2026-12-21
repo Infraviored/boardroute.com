@@ -110,105 +110,105 @@
       },
       {
         "offset": [
-          9,
+          10,
           0
+        ],
+        "label": "D23"
+      },
+      {
+        "offset": [
+          10,
+          1
         ],
         "label": "D22"
       },
       {
         "offset": [
-          9,
-          1
+          10,
+          2
         ],
         "label": "TX0"
       },
       {
         "offset": [
-          9,
-          2
+          10,
+          3
         ],
         "label": "RX0"
       },
       {
         "offset": [
-          9,
-          3
+          10,
+          4
         ],
         "label": "D21"
       },
       {
         "offset": [
-          9,
-          4
+          10,
+          5
         ],
         "label": "D19"
       },
       {
         "offset": [
-          9,
-          5
+          10,
+          6
         ],
         "label": "D18"
       },
       {
         "offset": [
-          9,
-          6
+          10,
+          7
         ],
         "label": "D5"
       },
       {
         "offset": [
-          9,
-          7
+          10,
+          8
         ],
         "label": "TX2"
       },
       {
         "offset": [
-          9,
-          8
+          10,
+          9
         ],
         "label": "RX2"
       },
       {
         "offset": [
-          9,
-          9
+          10,
+          10
         ],
         "label": "D4"
       },
       {
         "offset": [
-          9,
-          10
+          10,
+          11
         ],
         "label": "D2"
       },
       {
         "offset": [
-          9,
-          11
+          10,
+          12
         ],
         "label": "D15"
       },
       {
         "offset": [
-          9,
-          12
+          10,
+          13
         ],
         "label": "GND"
       },
       {
         "offset": [
-          9,
-          13
-        ],
-        "label": "3V3"
-      },
-      {
-        "offset": [
-          9,
+          10,
           14
         ],
         "label": "3V3"
@@ -217,10 +217,10 @@
     "body": {
       "offset": [
         0,
-        -4
+        -2
       ],
       "size": [
-        10,
+        11,
         21
       ]
     }
@@ -287,56 +287,56 @@
       },
       {
         "offset": [
-          8,
+          9,
           0
         ],
         "label": "TX"
       },
       {
         "offset": [
-          8,
+          9,
           1
         ],
         "label": "RX"
       },
       {
         "offset": [
-          8,
+          9,
           2
         ],
         "label": "D1"
       },
       {
         "offset": [
-          8,
+          9,
           3
         ],
         "label": "D2"
       },
       {
         "offset": [
-          8,
+          9,
           4
         ],
         "label": "D3"
       },
       {
         "offset": [
-          8,
+          9,
           5
         ],
         "label": "D4"
       },
       {
         "offset": [
-          8,
+          9,
           6
         ],
         "label": "GND"
       },
       {
         "offset": [
-          8,
+          9,
           7
         ],
         "label": "5V"
@@ -348,7 +348,7 @@
         -5
       ],
       "size": [
-        9,
+        10,
         14
       ]
     }
@@ -362,112 +362,112 @@
           0,
           0
         ],
-        "label": "5V"
+        "label": "5"
       },
       {
         "offset": [
           0,
           1
         ],
-        "label": "GND"
+        "label": "6"
       },
       {
         "offset": [
           0,
           2
         ],
-        "label": "3V3"
+        "label": "7"
       },
       {
         "offset": [
           0,
           3
         ],
-        "label": "0"
+        "label": "8"
       },
       {
         "offset": [
           0,
-          4
-        ],
-        "label": "1"
-      },
-      {
-        "offset": [
-          0,
-          5
-        ],
-        "label": "2"
-      },
-      {
-        "offset": [
-          0,
-          6
-        ],
-        "label": "3"
-      },
-      {
-        "offset": [
-          0,
-          7
-        ],
-        "label": "4"
-      },
-      {
-        "offset": [
-          7,
-          0
-        ],
-        "label": "RST"
-      },
-      {
-        "offset": [
-          7,
-          1
-        ],
-        "label": "21"
-      },
-      {
-        "offset": [
-          7,
-          2
-        ],
-        "label": "20"
-      },
-      {
-        "offset": [
-          7,
-          3
-        ],
-        "label": "10"
-      },
-      {
-        "offset": [
-          7,
           4
         ],
         "label": "9"
       },
       {
         "offset": [
-          7,
+          0,
           5
         ],
-        "label": "8"
+        "label": "10"
       },
       {
         "offset": [
-          7,
+          0,
           6
         ],
-        "label": "7"
+        "label": "20"
       },
       {
         "offset": [
-          7,
+          0,
           7
         ],
-        "label": "6"
+        "label": "21"
+      },
+      {
+        "offset": [
+          6,
+          0
+        ],
+        "label": "5V"
+      },
+      {
+        "offset": [
+          6,
+          1
+        ],
+        "label": "GND"
+      },
+      {
+        "offset": [
+          6,
+          2
+        ],
+        "label": "3V3"
+      },
+      {
+        "offset": [
+          6,
+          3
+        ],
+        "label": "4"
+      },
+      {
+        "offset": [
+          6,
+          4
+        ],
+        "label": "3"
+      },
+      {
+        "offset": [
+          6,
+          5
+        ],
+        "label": "2"
+      },
+      {
+        "offset": [
+          6,
+          6
+        ],
+        "label": "1"
+      },
+      {
+        "offset": [
+          6,
+          7
+        ],
+        "label": "0"
       }
     ],
     "body": {
@@ -476,7 +476,7 @@
         -1
       ],
       "size": [
-        8,
+        7,
         10
       ]
     }
@@ -490,146 +490,230 @@
           0,
           0
         ],
-        "label": "VBUS"
+        "label": "EN"
       },
       {
         "offset": [
           0,
           1
-        ],
-        "label": "3V3"
-      },
-      {
-        "offset": [
-          0,
-          2
-        ],
-        "label": "3V3"
-      },
-      {
-        "offset": [
-          0,
-          3
-        ],
-        "label": "1"
-      },
-      {
-        "offset": [
-          0,
-          4
-        ],
-        "label": "2"
-      },
-      {
-        "offset": [
-          0,
-          5
         ],
         "label": "3"
       },
       {
         "offset": [
           0,
-          6
-        ],
-        "label": "4"
-      },
-      {
-        "offset": [
-          0,
-          7
+          2
         ],
         "label": "5"
       },
       {
         "offset": [
           0,
-          8
-        ],
-        "label": "6"
-      },
-      {
-        "offset": [
-          0,
-          9
+          3
         ],
         "label": "7"
       },
       {
         "offset": [
-          7,
-          0
-        ],
-        "label": "GND"
-      },
-      {
-        "offset": [
-          7,
-          1
-        ],
-        "label": "18"
-      },
-      {
-        "offset": [
-          7,
-          2
-        ],
-        "label": "17"
-      },
-      {
-        "offset": [
-          7,
-          3
-        ],
-        "label": "16"
-      },
-      {
-        "offset": [
-          7,
+          0,
           4
         ],
-        "label": "15"
+        "label": "9"
       },
       {
         "offset": [
-          7,
+          0,
           5
         ],
-        "label": "14"
+        "label": "11"
       },
       {
         "offset": [
-          7,
+          0,
+          6
+        ],
+        "label": "12"
+      },
+      {
+        "offset": [
+          0,
+          7
+        ],
+        "label": "3V3"
+      },
+      {
+        "offset": [
+          1,
+          0
+        ],
+        "label": "1"
+      },
+      {
+        "offset": [
+          1,
+          1
+        ],
+        "label": "2"
+      },
+      {
+        "offset": [
+          1,
+          2
+        ],
+        "label": "4"
+      },
+      {
+        "offset": [
+          1,
+          3
+        ],
+        "label": "6"
+      },
+      {
+        "offset": [
+          1,
+          4
+        ],
+        "label": "8"
+      },
+      {
+        "offset": [
+          1,
+          5
+        ],
+        "label": "10"
+      },
+      {
+        "offset": [
+          1,
           6
         ],
         "label": "13"
       },
       {
         "offset": [
-          7,
+          1,
           7
         ],
-        "label": "12"
+        "label": "14"
       },
       {
         "offset": [
-          7,
-          8
+          8,
+          0
         ],
-        "label": "11"
+        "label": "40"
       },
       {
         "offset": [
-          7,
-          9
+          8,
+          1
         ],
-        "label": "10"
+        "label": "38"
+      },
+      {
+        "offset": [
+          8,
+          2
+        ],
+        "label": "36"
+      },
+      {
+        "offset": [
+          8,
+          3
+        ],
+        "label": "34"
+      },
+      {
+        "offset": [
+          8,
+          4
+        ],
+        "label": "21"
+      },
+      {
+        "offset": [
+          8,
+          5
+        ],
+        "label": "17"
+      },
+      {
+        "offset": [
+          8,
+          6
+        ],
+        "label": "GND"
+      },
+      {
+        "offset": [
+          8,
+          7
+        ],
+        "label": "15"
+      },
+      {
+        "offset": [
+          9,
+          0
+        ],
+        "label": "39"
+      },
+      {
+        "offset": [
+          9,
+          1
+        ],
+        "label": "37"
+      },
+      {
+        "offset": [
+          9,
+          2
+        ],
+        "label": "35"
+      },
+      {
+        "offset": [
+          9,
+          3
+        ],
+        "label": "33"
+      },
+      {
+        "offset": [
+          9,
+          4
+        ],
+        "label": "18"
+      },
+      {
+        "offset": [
+          9,
+          5
+        ],
+        "label": "16"
+      },
+      {
+        "offset": [
+          9,
+          6
+        ],
+        "label": "GND"
+      },
+      {
+        "offset": [
+          9,
+          7
+        ],
+        "label": "VBUS"
       }
     ],
     "body": {
       "offset": [
-        -1,
-        -1
+        0,
+        -3
       ],
       "size": [
         10,
@@ -646,56 +730,56 @@
           0,
           0
         ],
-        "label": "1:GN"
+        "label": "GND"
       },
       {
         "offset": [
           0,
           1
         ],
-        "label": "2:TR"
+        "label": "TRIG"
       },
       {
         "offset": [
           0,
           2
         ],
-        "label": "3:OU"
+        "label": "OUT"
       },
       {
         "offset": [
           0,
           3
         ],
-        "label": "4:RS"
+        "label": "RST"
+      },
+      {
+        "offset": [
+          3,
+          3
+        ],
+        "label": "CTRL"
+      },
+      {
+        "offset": [
+          3,
+          2
+        ],
+        "label": "THR"
+      },
+      {
+        "offset": [
+          3,
+          1
+        ],
+        "label": "DIS"
       },
       {
         "offset": [
           3,
           0
         ],
-        "label": "8:VC"
-      },
-      {
-        "offset": [
-          3,
-          1
-        ],
-        "label": "7:DI"
-      },
-      {
-        "offset": [
-          3,
-          2
-        ],
-        "label": "6:TH"
-      },
-      {
-        "offset": [
-          3,
-          3
-        ],
-        "label": "5:CV"
+        "label": "VCC"
       }
     ]
   },
@@ -708,7 +792,7 @@
           0,
           0
         ],
-        "label": "OU1"
+        "label": "OUT1"
       },
       {
         "offset": [
@@ -734,16 +818,9 @@
       {
         "offset": [
           3,
-          0
+          3
         ],
-        "label": "VCC"
-      },
-      {
-        "offset": [
-          3,
-          1
-        ],
-        "label": "OU2"
+        "label": "IN2+"
       },
       {
         "offset": [
@@ -755,9 +832,16 @@
       {
         "offset": [
           3,
-          3
+          1
         ],
-        "label": "IN2+"
+        "label": "OUT2"
+      },
+      {
+        "offset": [
+          3,
+          0
+        ],
+        "label": "VCC"
       }
     ]
   },
@@ -784,7 +868,7 @@
           0,
           2
         ],
-        "label": "OU1"
+        "label": "OUT1"
       },
       {
         "offset": [
@@ -805,7 +889,7 @@
           0,
           5
         ],
-        "label": "OU2"
+        "label": "OUT2"
       },
       {
         "offset": [
@@ -824,44 +908,9 @@
       {
         "offset": [
           3,
-          0
+          7
         ],
-        "label": "VSS"
-      },
-      {
-        "offset": [
-          3,
-          1
-        ],
-        "label": "IN4"
-      },
-      {
-        "offset": [
-          3,
-          2
-        ],
-        "label": "OU4"
-      },
-      {
-        "offset": [
-          3,
-          3
-        ],
-        "label": "GND"
-      },
-      {
-        "offset": [
-          3,
-          4
-        ],
-        "label": "GND"
-      },
-      {
-        "offset": [
-          3,
-          5
-        ],
-        "label": "OU3"
+        "label": "EN2"
       },
       {
         "offset": [
@@ -873,9 +922,44 @@
       {
         "offset": [
           3,
-          7
+          5
         ],
-        "label": "EN2"
+        "label": "OUT3"
+      },
+      {
+        "offset": [
+          3,
+          4
+        ],
+        "label": "GND"
+      },
+      {
+        "offset": [
+          3,
+          3
+        ],
+        "label": "GND"
+      },
+      {
+        "offset": [
+          3,
+          2
+        ],
+        "label": "OUT4"
+      },
+      {
+        "offset": [
+          3,
+          1
+        ],
+        "label": "IN4"
+      },
+      {
+        "offset": [
+          3,
+          0
+        ],
+        "label": "VSS"
       }
     ]
   },

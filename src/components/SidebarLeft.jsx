@@ -740,7 +740,7 @@ export function SidebarLeft({
           #lsb .lsb-legal a { display: inline-flex; align-items: center; min-height: 40px; }
         }
       `}} />
-      <footer className="lsb-legal"><a href="/how-it-works/">How it works</a><a href="/how-it-works/faq/">FAQ</a><a href="/imprint/">Imprint</a><a href="/privacy/">Privacy</a><a href="https://github.com/Infraviored/boardroute.com" target="_blank" rel="noopener">GitHub</a></footer>
+      <footer className="lsb-legal"><a href="/how-it-works/">How it works</a><a href="/parts/">Pinouts</a><a href="/how-it-works/faq/">FAQ</a><a href="/imprint/">Imprint</a><a href="/privacy/">Privacy</a><a href="https://github.com/Infraviored/boardroute.com" target="_blank" rel="noopener">GitHub</a></footer>
     </aside>
   );
 }
